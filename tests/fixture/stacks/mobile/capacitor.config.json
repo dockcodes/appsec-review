@@ -1,0 +1,13 @@
+{
+  "appId": "com.example.shop",
+  "appName": "Shop",
+  "webDir": "www",
+  "server": {
+    "url": "http://192.168.1.20:5173",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

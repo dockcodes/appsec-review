@@ -1,0 +1,8 @@
+Options +Indexes +FollowSymLinks
+Options -Indexes +FollowSymLinks
+AddHandler application/x-httpd-php .php .jpg
+AddHandler application/x-httpd-php82 .php
+LimitRequestBody 0
+LimitRequestBody 10485760
+RewriteEngine On
+RewriteRule ^ index.php [L]

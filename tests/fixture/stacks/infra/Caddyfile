@@ -1,0 +1,18 @@
+{
+	servers {
+		trusted_proxies static 0.0.0.0/0
+		client_ip_headers X-Forwarded-For
+	}
+}
+
+shop.example.com {
+	encode gzip
+	root * /srv/public
+	file_server browse
+	reverse_proxy app:8000
+}
+
+static.example.com {
+	root * /srv/static
+	file_server
+}

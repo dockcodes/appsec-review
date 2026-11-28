@@ -1,0 +1,73 @@
+name: appsec-review scan
+description: OWASP-mapped red-flag scan of the pull request diff (bash + awk, offline, no tokens, seconds). Uploads SARIF to code scanning and writes a job summary.
+author: DOCK
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  base:
+    description: "Base ref or SHA to diff against. Default: the pull request base, else the merge-base with the default branch (checkout with fetch-depth 0)."
+    required: false
+    default: ""
+  mode:
+    description: "diff (default: lines changed by the PR) or all (whole repository)"
+    required: false
+    default: diff
+  upload-sarif:
+    description: Upload SARIF to GitHub code scanning (the job needs permissions security-events write).
+    required: false
+    default: "true"
+  fail-on-leads:
+    description: Fail the job when leads remain after inline suppressions, accepted risks and the baseline.
+    required: false
+    default: "false"
+  category:
+    description: SARIF category (one per tool/configuration).
+    required: false
+    default: appsec-review
+
+outputs:
+  leads:
+    description: Number of leads after suppressions.
+    value: ${{ steps.scan.outputs.leads }}
+  risk:
+    description: Diff triage (low, elevated, high); empty in all mode.
+    value: ${{ steps.scan.outputs.risk }}
+
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        SCAN: ${{ github.action_path }}/plugins/appsec-review/skills/security-check/scripts/scan.sh
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_MODE: ${{ inputs.mode }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+      run: |
+        base="${INPUT_BASE:-$PR_BASE}"
+        if [ "$INPUT_MODE" = all ]; then set -- all; else set -- diff ${base:+"$base"}; fi
+        bash "$SCAN" "$@" --format sarif > "$RUNNER_TEMP/appsec-review.sarif"
+        bash "$SCAN" "$@" --format markdown >> "$GITHUB_STEP_SUMMARY"
+        echo "leads=$(bash "$SCAN" "$@" --format tsv | grep -c . || true)" >> "$GITHUB_OUTPUT"
+        if [ "$INPUT_MODE" != all ]; then
+          risk=$(bash "$SCAN" "$@" --format triage | sed -n 's/^risk=\([a-z]*\).*/\1/p')
+          echo "risk=$risk" >> "$GITHUB_OUTPUT"
+        fi
+    - if: inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      with:
+        sarif_file: ${{ runner.temp }}/appsec-review.sarif
+        category: ${{ inputs.category }}
+    - if: inputs.fail-on-leads == 'true'
+      shell: bash
+      env:
+        SCAN: ${{ github.action_path }}/plugins/appsec-review/skills/security-check/scripts/scan.sh
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_MODE: ${{ inputs.mode }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+      run: |
+        base="${INPUT_BASE:-$PR_BASE}"
+        if [ "$INPUT_MODE" = all ]; then set -- all; else set -- diff ${base:+"$base"}; fi
+        bash "$SCAN" "$@" --strict

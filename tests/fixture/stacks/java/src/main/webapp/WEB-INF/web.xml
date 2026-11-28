@@ -1,0 +1,9 @@
+<web-app>
+  <security-constraint>
+    <web-resource-collection>
+      <url-pattern>/admin/*</url-pattern>
+      <http-method>GET</http-method>
+      <http-method-omission>OPTIONS</http-method-omission>
+    </web-resource-collection>
+  </security-constraint>
+</web-app>

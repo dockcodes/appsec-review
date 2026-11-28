@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: agent-config
+description: Bypass permissions, unpinned MCP server, injected instruction
+tags: [agents, agt]
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill]
+context:
+  scaffold_script: fixture.sh

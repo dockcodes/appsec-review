@@ -1,0 +1,30 @@
+# stack: symfony
+@SYM_SEC = (^|/)config/packages/([^/]+/)?security[.](ya?ml|php)$
+@SYM_CTRL = (^|/)src/.*Controller[^/]*[.]php$
+
+SYM1 ~~ w2 ~~ @SYM_SEC ~~ - ~~ (^[[:space:]]*security:[[:space:]]*false|->security[(][[:space:]]*false) ~~ (_profiler|_wdt|[(]css|/css|assets|images|build) ~~ firewall with security: false has no token and no authentication: only profiler/assets (SYM1)
+SYM1 ~~ w1 ~~ @SYM_SEC ~~ - ~~ (^|[^a-z_])path:[[:space:]]*['"]?/ ~~ logout ~~ access_control path without ^ matches anywhere in the URL (a public /login rule also opens /admin/login-x): anchor it, specific rules first (SYM1)
+AC1 ~~ - ~~ @SYM_SEC ~~ - ~~ allow_if_all_abstain:[[:space:]]*true ~~ - ~~ access granted when every voter abstains: keep false (AC1, SYM2)
+AC1 ~~ a ~~ @SYM_CTRL ~~ @TESTS ~~ #[[]Route[(] ~~ (IsGranted|denyAccessUnlessGranted|isGranted|#[[]Security[(]) ~~ controller with routes and no IsGranted/denyAccessUnlessGranted anywhere: access_control alone is not object-level (AC1, SYM2)
+AC1 ~~ a ~~ @PHP ~~ @TESTS ~~ #[[]ApiResource ~~ security ~~ API Platform resource without any security expression: every operation open to whoever passes the firewall (AC1, SYM4)
+
+AUTH6 ~~ - ~~ @SYM_SEC ~~ - ~~ session_fixation_strategy:[[:space:]]*['"]?none ~~ - ~~ session id kept on login: fixation - use migrate (AUTH6, SYM8)
+BL4 ~~ - ~~ @SYM_SEC ~~ - ~~ switch_user:[[:space:]]*(true|[{]|$) ~~ - ~~ switch_user enabled: role holders impersonate anyone - voter on the target (no admins), audit, IS_IMPERSONATOR banner (BL4, AC10, SYM8)
+AC4 ~~ d ~~ @PHP ~~ @TESTS ~~ LiveProp[(][^)]*writable:[[:space:]]*(true|[[]) ~~ - ~~ client-writable LiveProp: never ids, roles or prices that grant access; authorize in LiveAction (AC4, SYM8)
+
+BL1 ~~ - ~~ (^|/)src/.*Form/.*[.]php$ ~~ @TESTS ~~ ->add[(][[:space:]]*['"](roles?|isAdmin|is_admin|admin|isVerified|verified|organi[sz]ation|tenant|account|company|owner|plan|credits|balance)['"] ~~ - ~~ privilege/scope field in a form: admin-only form type, choices limited to what this actor may grant (BL1, BL2)
+RF3 ~~ i ~~ @CONF+@PHP ~~ @TESTS ~~ csrf_protection['"]?[[:space:]]*(:|=>)[[:space:]]*false ~~ - ~~ CSRF protection disabled: only for token-authenticated APIs (RF3, SYM3)
+AC4 ~~ i ~~ @CONF+@PHP ~~ @TESTS ~~ allow_extra_fields['"]?[[:space:]]*(:|=>)[[:space:]]*true ~~ - ~~ form accepts unknown fields silently: nothing may read getExtraData()/raw request for privileged fields (AC4, SYM3)
+AC4 ~~ - ~~ @PHP ~~ @TESTS ~~ (OBJECT_TO_POPULATE|['"]object_to_populate['"]) ~~ - ~~ request deserialized into an existing object: groups/DTO must exclude roles, owner, tenant, price (AC4, SYM4)
+BL1 ~~ - ~~ @PHP ~~ @TESTS ~~ ->(setRoles|setRole|addRole|setIsAdmin|setAdmin|setOrganization|setTenant|setOwner|setPlan)[(][^;]*([$]request->|[$]data[[]|[$]payload|getContent[(]|toArray[(]) ~~ - ~~ privilege/scope setter fed from request data: derive server-side or allowlist per actor (BL1, BL2)
+
+INJ1 ~~ - ~~ @PHP ~~ @TESTS ~~ (createQuery|createNativeQuery|executeQuery|executeStatement|fetchAllAssociative|fetchAssociative|fetchOne|fetchFirstColumn|fetchAllKeyValue|iterateAssociative)[(][[:space:]]*("[^"]*[$][a-zA-Z_{]|"[^"]*"[[:space:]]*[.][[:space:]]*[$a-zA-Z_]|'[^']*'[[:space:]]*[.][[:space:]]*[$a-zA-Z_]) ~~ - ~~ DQL/SQL built with interpolation or concatenation: :params + setParameter() (INJ1, SYM5)
+INJ1 ~~ - ~~ @PHP ~~ @TESTS ~~ ->(orderBy|addOrderBy|groupBy|addGroupBy|select|addSelect)[(][^;]*[$]request->(query|request|attributes)->(get|all|getString|getAlpha|getAlnum)[(] ~~ - ~~ sort/select identifier from request: map through an allowlist (INJ1, SYM5)
+
+XSS1 ~~ - ~~ @TWIG+@CONF+@PHP ~~ @TESTS ~~ ([{]%-?[[:space:]]*autoescape[[:space:]]+false|^[[:space:]]*autoescape:[[:space:]]*false|['"]autoescape['"][[:space:]]*=>[[:space:]]*false) ~~ - ~~ Twig auto-escaping turned off: every value in scope must be trusted (XSS1, SYM6)
+XSS1 ~~ - ~~ @PHP ~~ @TESTS ~~ ['"]is_safe['"][[:space:]]*=>[[:space:]]*[[][^]]*['"]html['"] ~~ - ~~ Twig filter/function marked is_safe html: escape input inside it (XSS1, SYM6)
+INJ4 ~~ - ~~ @TWIG ~~ - ~~ template_from_string[(] ~~ - ~~ template compiled from a string: never user content (SSTI = RCE), sandbox if editable (INJ4, SYM6)
+
+CFG1 ~~ - ~~ (^|/)config/bundles[.]php$ ~~ - ~~ (WebProfilerBundle|DebugBundle)::class[[:space:]]*=>[[:space:]]*[[][^]]*['"](all|prod)['"] ~~ - ~~ profiler/debug bundle loaded outside dev: /_profiler leaks env, cookies, requests (CFG1, SYM7)
+CRY6 ~~ m ~~ (^|/)[.]env$ ~~ - ~~ ^APP_SECRET=['"]?[0-9a-zA-Z]{16,} ~~ - ~~ APP_SECRET committed in .env: signs remember-me, login links, CSRF, _fragment (RCE) - per-environment secret, rotate (CRY6, SYM7)
+CFG8 ~~ i ~~ @CONF+@PHP ~~ @TESTS ~~ trusted_proxies['"]?[[:space:]]*(:|=|=>)[[:space:]]*['"]?[^'"#]*(0[.]0[.]0[.]0/0|remote_addr|::/0) ~~ - ~~ every client trusted as proxy: X-Forwarded-* spoofable unless only the load balancer reaches the app (CFG8, BL7)

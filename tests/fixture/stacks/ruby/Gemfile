@@ -1,0 +1,5 @@
+source "https://rubygems.org"
+
+gem "sinatra", "~> 4.1"
+gem "sequel", "~> 5.87"
+gem "httparty", "~> 0.22"

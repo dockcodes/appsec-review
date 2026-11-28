@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    ports:
+      - "5432:5432"
+  redis:
+    image: redis
+    ports:
+      - "127.0.0.1:6379:6379"
+  app:
+    image: myapp:latest
+    privileged: true
+    environment:
+      APP_DEBUG: "true"

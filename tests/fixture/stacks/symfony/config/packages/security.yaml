@@ -1,0 +1,32 @@
+security:
+    session_fixation_strategy: none
+    access_decision_manager:
+        strategy: affirmative
+        allow_if_all_abstain: true
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: email
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+        webhooks:
+            pattern: ^/webhooks
+            security: false
+        main:
+            lazy: true
+            provider: app_user_provider
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                enable_csrf: true
+            logout:
+                path: /logout
+            switch_user: true
+
+    access_control:
+        - { path: /login, roles: PUBLIC_ACCESS }
+        - { path: ^/admin, roles: ROLE_ADMIN }
+        - { path: ^/profile, roles: ROLE_USER }

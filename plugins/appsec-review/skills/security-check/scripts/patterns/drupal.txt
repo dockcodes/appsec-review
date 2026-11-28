@@ -1,0 +1,24 @@
+# stack: drupal
+
+@DRU_ROUTES = [.]routing[.]yml$
+@DRU_SETTINGS = (^|/)sites/[^/]+/settings[^/]*[.]php$
+
+DRU1 ~~ i ~~ @DRU_ROUTES ~~ - ~~ _access:[[:space:]]*['"]?true ~~ - ~~ route open to everyone incl. anonymous: only for public pages, never for writes (DRU1)
+DRU1 ~~ a ~~ @PHP ~~ @TESTS ~~ AccessResult::(allowed|allowedIf)[[:space:]]*[(] ~~ (cachePer|addCacheableDependency|addCacheContexts|addCacheTags|setCacheMaxAge|mergeCacheMaxAge) ~~ access result without cacheability metadata in the file: decision cached for other users (DRU1, BL8)
+DRU1 ~~ d ~~ @PHP ~~ @TESTS ~~ return[[:space:]]+AccessResult::allowed[(][)][[:space:]]*; ~~ - ~~ unconditional AccessResult::allowed(): base it on permission/ownership (DRU1)
+DRU2 ~~ - ~~ @PHP ~~ @TESTS ~~ accessCheck[[:space:]]*[(][[:space:]]*(FALSE|false)[[:space:]]*[)] ~~ - ~~ entity query without access check: system work only, never user-facing lists (DRU2)
+DRU2 ~~ w6 ~~ @PHP ~~ @TESTS ~~ (entityQuery[[:space:]]*[(]|->getQuery[[:space:]]*[(][[:space:]]*[)]|->getAggregateQuery[[:space:]]*[(]) ~~ accessCheck ~~ entity query without explicit accessCheck() (required since Drupal 10): TRUE for user-facing data (DRU2)
+DRU2 ~~ w4 ~~ @PHP ~~ @TESTS ~~ ->select[[:space:]]*[(][[:space:]]*['"](node|node_field_data|comment_field_data|taxonomy_term_field_data)['"] ~~ (addTag[(][[:space:]]*['"](node_access|taxonomy_term_access)|accessCheck) ~~ direct select on content table bypasses node access: addTag('node_access') or an entity query (DRU2)
+
+DRU3 ~~ - ~~ @PHP ~~ @TESTS ~~ getUserInput[[:space:]]*[(][[:space:]]*[)] ~~ - ~~ raw form input (includes #access=FALSE fields, unvalidated): use $form_state->getValue() (DRU3)
+DRU3 ~~ i ~~ @PHP ~~ @TESTS ~~ ['"]#token['"][]]?[[:space:]]*(=|=>)[[:space:]]*false ~~ - ~~ form CSRF token disabled: only for side-effect-free forms (DRU3, RF3)
+DRU4 ~~ - ~~ @PHP ~~ @TESTS ~~ (->addRole[[:space:]]*[(]|->set[[:space:]]*[(][[:space:]]*['"](roles|status|uid)['"])[^;]*(getValue|getUserInput|->request->|->query->|getContent[(]|[$]_(POST|GET|REQUEST)) ~~ - ~~ role/status from submitted values: allowlist of grantable roles + 'administer users' (DRU4, BL1)
+DRU7 ~~ - ~~ @PHP ~~ @TESTS ~~ (array_merge(_recursive)?|array_replace(_recursive)?|NestedArray::merge(Deep)?(Array)?)[[:space:]]*[(][^;]*(getUserInput[(]|->(request|query)->all[(]|getContent[(]|[$]_(POST|GET|REQUEST)) ~~ - ~~ request array merged into a render/form array: '#' keys run callbacks (Drupalgeddon2) - copy allowlisted scalars only (DRU7)
+
+INJ1 ~~ - ~~ @PHP ~~ @TESTS ~~ (db_query|->query|->where|->addExpression|->orderBy|->having|->expression)[[:space:]]*[(][^;]*("[^"]*[$][a-zA-Z_{]|['"][[:space:]]*[.][[:space:]]*[$]) ~~ ->escape(Field|Alias|Table|Like)[(] ~~ SQL with a variable: :placeholders + args, condition(), escapeField/allowlist for identifiers (INJ1)
+DRU6 ~~ - ~~ @PHP ~~ @TESTS ~~ (Markup::create[[:space:]]*[(][^;]*[$]|['"]#markup['"][[:space:]]*=>[^;]*[$]) ~~ ([^a-zA-Z_]t[(]|->t[(]|formatPlural|Html::escape|Xss::filter|check_markup|TranslatableMarkup|#plain_text) ~~ #markup/Markup::create with a variable: #plain_text or t('@x') for user text, Xss::filter for HTML (DRU6, XSS1)
+
+DRU8 ~~ - ~~ @PHP ~~ @TESTS ~~ (file_validate_extensions['"][[:space:]]*=>[[:space:]]*([[][[:space:]]*([]]|['"]['"])|array[(][[:space:]]*([)]|['"]['"]))|['"]extensions['"][[:space:]]*=>[[:space:]]*['"]['"]|file_save_upload[[:space:]]*[(][^,;]*,[[:space:]]*([[][[:space:]]*[]]|array[(][[:space:]]*[)])) ~~ - ~~ upload without extension restriction: every file type accepted (DRU8)
+DRU8 ~~ d ~~ @PHP ~~ @TESTS ~~ ['"]#?upload_location['"][[:space:]]*=>[[:space:]]*['"]public:// ~~ - ~~ uploads to public:// are downloadable without access checks: private:// for non-public files (DRU8)
+CRY6 ~~ m ~~ @DRU_SETTINGS ~~ - ~~ [$]settings[[]['"]hash_salt['"][]][[:space:]]*=[[:space:]]*['"][^'"]{8,} ~~ - ~~ hash_salt literal in settings.php: load from a file/env outside VCS, rotate (CRY6)
+DRU9 ~~ i ~~ @DRU_SETTINGS ~~ - ~~ ([$]settings[[]['"](update_free_access|rebuild_access|skip_permissions_hardening)['"][]][[:space:]]*=[[:space:]]*true|['"]error_level['"][]][[:space:]]*=[[:space:]]*['"](verbose|all)) ~~ - ~~ insecure settings.php flag (update/rebuild access, verbose errors, no permission hardening) (DRU9)

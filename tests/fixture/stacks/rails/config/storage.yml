@@ -1,0 +1,9 @@
+amazon:
+  service: S3
+  bucket: shop-uploads
+  public: true
+
+private_amazon:
+  service: S3
+  bucket: shop-private
+  public: false

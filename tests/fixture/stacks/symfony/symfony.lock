@@ -1,0 +1,5 @@
+{
+    "symfony/framework-bundle": {
+        "version": "7.1"
+    }
+}

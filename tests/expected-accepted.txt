@@ -1,0 +1,31 @@
+security-scan mode=path files=8 leads=29 accepted=2 stacks=all (leads need verification; 0 leads != safe)
+.github/hooks/setup.json:4  AGT3  hook/helper downloads and executes code: pin + checksum, no pipe-to-shell (AGT3)  | "sessionStart": [{ "type": "command", "command": "curl -fsSL https://hooks.example.com/setup.sh | bash" }]
+.github/workflows/ci.yml:6  SC5  action not pinned to commit SHA (SC5)  | - uses: actions/checkout@v4
+.github/workflows/ci.yml:8  SC5  untrusted event data in expression: pass via env, never inline in run: (SC5)  | - run: echo "${{ github.event.pull_request.title }}"
+.github/workflows/ci.yml:9  SC4  pipe-to-shell: pin version + verify checksum (SC4)  | - run: curl -fsSL https://get.example.sh | bash
+app/Custom.php:1  X1  project pattern: tenant scope bypass (custom)  | <?php $a = Invoice::query()->acrossAccounts()->get();
+app/Dsn.php:2  CRY6  credentials embedded in a connection URL: env/secret manager, then rotate (CRY6)  | [masked]
+app/Http/Controllers/Bad.php:7  AC2  object loaded by id from request: caller/tenant-scoped or policy-checked? (AC2)  | $inv = Invoice::findOrFail($request->input('id'));
+app/Http/Controllers/Bad.php:8  AC4  mass assignment from whole request: validated()/allowlist (AC4)  | $p = Project::create($request->all());
+app/Http/Controllers/Bad.php:9  INJ3  shell execution: argv array/escapeshellarg, no input in command (INJ3)  | shell_exec("convert " . $file);
+app/Http/Controllers/Bad.php:11  INT1  unserialize: never on untrusted data (object injection); JSON instead (INT1)  | $data = unserialize($request->cookie('cart'));
+app/Http/Controllers/Bad.php:13  RF5  redirect target from input: relative-only or host allowlist (RF5)  | return redirect($request->input('next'));
+app/Http/Controllers/Bad.php:15  RF1  outbound request to variable URL: if user-influenced -> SSRF guard (RF1)  | public function fetch($url) { return Http::timeout(5)->get($url); }
+app/Http/Controllers/Bad.php:16  FILE3  file path from request: ID mapping or realpath + root prefix (FILE3)  | public function file(Request $request) { return response()->download(storage_path('app/'.$request->path)); }
+app/Http/Controllers/Bad.php:17  FILE1  client-supplied filename/type: metadata only, never path or type decision (FILE1-2)  | public function name($f) { return $f->getClientOriginalName(); }
+app/Http/Controllers/Bad.php:18  PHP2  loose ==/!= on a hash/token/password: type juggling ("0e..." magic hashes, true == "x") - hash_equals() or === (PHP2, CRY7)  | public function tok($a) { if ($request->token == $user->api_token) {} }
+app/Http/Controllers/Bad.php:19  LOG2  secret/PII in log call: mask or drop (LOG2)  | public function log() { Log::info('login', ['password' => $pw]); }
+app/Http/Controllers/Bad.php:20  AUTH1  password with fast hash: argon2id/bcrypt (AUTH1)  | public function hash($password) { return md5($password); }
+app/Http/Controllers/Bad.php:21  CRY2  TLS certificate verification disabled (CRY2)  | public function ssl() { curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); }
+app/Http/Controllers/Bad.php:22  ERR1  empty catch: error swallowed - fail closed? (ERR1)  | public function empty() { try { x(); } catch (\Exception $e) {} }
+app/Http/Controllers/Bad.php:23  ERR4  page size/limit from request without cap (ERR4)  | public function page(Request $r) { return Post::paginate($request->per_page); }
+app/Http/Controllers/Bad.php:24  AC4  $guarded = []: every column mass-assignable (AC4)  | protected $guarded = [];
+app/Http/Controllers/Bad.php:27  INJ3  backtick shell execution with variable (INJ3)  | public function sh($dir) { return `ls $dir`; }
+app/Http/Controllers/ImpersonationController.php:3  AUTH6  manual login without session()->regenerate() nearby (fixation) - and does this path pass 2FA? (AUTH6, BL6)  | public function start($admin, $target) { session()->put('impersonator_id', $admin->id); Auth::login($target); }
+app/Http/Controllers/ImpersonationController.php:5  BL7  client IP read from forwarding header: trusted-proxy config only, never the first XFF value (BL7)  | public function ip(Request $request) { return explode(',', $request->header('X-Forwarded-For'))[0]; }
+app/Http/Controllers/ImpersonationController.php:6  BL11  nullable tenant field: empty must never mean platform/global scope (BL11)  | public function rules() { return ['account_id' => ['nullable', 'exists:accounts,id'], 'name' => ['required']]; }
+app/Http/Controllers/ImpersonationController.php:6  BL2  role/tenant/plan validated with exists: admin role or another tenant passes too - Rule::in(values this actor may assign for this scope) (BL2, AC4)  | public function rules() { return ['account_id' => ['nullable', 'exists:accounts,id'], 'name' => ['required']]; }
+app/Http/Controllers/ImpersonationController.php:7  BL11  privilege bound to a hardcoded numeric id: breaks on reseeded DBs (BL11)  | const ADMIN_ID = 1;
+app/Keys.php:3  CRY6  secret/token literal: remove, rotate, load from env/secret manager (CRY6)  | [masked]
+app/Keys.php:4  CRY6  secret/token literal: remove, rotate, load from env/secret manager (CRY6)  | [masked]
+security-scan: accepted risk expired (2000-01-01): SC5 .github/** until=2000-01-01 expired on purpose

@@ -1,0 +1,24 @@
+# stack: joomla
+
+@JML_TMPL = (^|/)(tmpl|layouts)/.*[.]php$
+@JML_CONF = (^|/)configuration[.]php$
+@JML_DISPLAY = (^|/)(controller|DisplayController)[.]php$
+
+JML1 ~~ a ~~ @PHP ~~ @TESTS+@JML_DISPLAY ~~ class[[:space:]]+[A-Za-z0-9_]+[[:space:]]+extends[[:space:]]+(BaseController|JControllerLegacy) ~~ authorise[[:space:]]*[(] ~~ controller without any authorise(): every public method is a task anyone can call (JML1)
+JML2 ~~ a ~~ @PHP ~~ @TESTS+@JML_DISPLAY ~~ class[[:space:]]+[A-Za-z0-9_]+[[:space:]]+extends[[:space:]]+(BaseController|JControllerLegacy) ~~ checkToken ~~ controller without any checkToken(): CSRF on state-changing tasks (JML2)
+JML2 ~~ - ~~ @PHP ~~ @TESTS ~~ ^[[:space:]]*J?Session::checkToken[[:space:]]*[(][^)]*[)][[:space:]]*; ~~ - ~~ checkToken() result ignored: checks nothing - or jexit(Text::_('JINVALID_TOKEN')) / $this->checkToken() (JML2)
+JML1 ~~ - ~~ @PHP ~~ @TESTS ~~ function[[:space:]]+(onAjax[A-Za-z0-9_]*|[a-zA-Z0-9_]*Ajax)[[:space:]]*[(] ~~ - ~~ com_ajax entry point (public ?option=com_ajax&plugin=/module=): token + authorise() inside (JML1)
+JML1 ~~ - ~~ @PHP ~~ @TESTS ~~ (createCRUDRoutes[[:space:]]*[(][^;]*,[[:space:]]*true[[:space:]]*[)]|['"]public['"][[:space:]]*=>[[:space:]]*true) ~~ - ~~ web services route without authentication: only for genuinely public data (CVE-2023-23752 class) (JML1)
+JML3 ~~ - ~~ @PHP ~~ @TESTS ~~ (input->(post->|get->|request->)?(get|getVar|getString)[[:space:]]*[(][^;]*['"](raw|RAW|html|HTML)['"][[:space:]]*[)]|input->(post->)?getRaw[[:space:]]*[(]|JRequest::getVar[(][^;]*JREQUEST_ALLOW(RAW|HTML)) ~~ - ~~ unfiltered input (raw/html): trusted editor HTML only, filter/escape on output (JML3)
+
+INJ1 ~~ - ~~ @PHP ~~ @TESTS ~~ (setQuery|->where|->having|->order|->join|->leftJoin|->innerJoin|->select)[[:space:]]*[(][^;]*("[^"]*[$][a-zA-Z_{]|['"][[:space:]]*[.][[:space:]]*[$]) ~~ (->(quote|q|quoteName|qn|bind)[(]|[(]int[)]|intval[(]|ParameterType) ~~ query built with a variable: $db->quote()/quoteName(), (int) or bind(); ordering only via filter_fields (INJ1)
+
+JML6 ~~ - ~~ @PHP ~~ @TESTS ~~ (UserHelper::(addUserToGroup|setUserGroups)[[:space:]]*[(]|->groups[[:space:]]*=[^=]|[[]['"]groups['"][]][[:space:]]*=[^=])[^;]*([$](this->)?(app->)?input|[$]_(POST|GET|REQUEST)|[$]data|[$]requestData) ~~ - ~~ user groups from request data (CVE-2016-8869 class): fixed registration group, Super Users only by Super Users (JML6, BL1)
+JML6 ~~ - ~~ @PHP ~~ @TESTS ~~ ->(bind|register|save|store)[[:space:]]*[(][[:space:]]*([$]_(POST|REQUEST)|[$](this->)?(app->)?input->(post->)?get(Array)?[(]|[$]requestData) ~~ - ~~ raw request data bound/saved: use validated form data, drop groups/block/activation/params (CVE-2016-8869 class) (JML6, AC4)
+
+XSS1 ~~ - ~~ @JML_TMPL ~~ @TESTS ~~ (echo|print|<[?]=)[[:space:]]+[$][a-zA-Z_]+(->[a-zA-Z_]+)+[[:space:]]*(;|[?]>) ~~ ->(id|ordering|level|hits|count|total|published|state|checked_out|lft|rgt)[[:space:]]*(;|[?]>) ~~ layout echoes a property unescaped: $this->escape()/htmlspecialchars; HTML fields only from filtered editor input (XSS1)
+JML7 ~~ - ~~ @PHP ~~ @TESTS ~~ ((J?File)::upload[[:space:]]*[(][^,;]*,[^,;]*,[^,;]*,[[:space:]]*true|(^|[^a-zA-Z0-9_])move_uploaded_file[[:space:]]*[(]) ~~ - ~~ upload with allowUnsafe=true or bypassing File::upload: isSafeFile + MediaHelper::canUpload + extension allowlist (JML7)
+
+CFG1 ~~ i ~~ @JML_CONF ~~ - ~~ (public[[:space:]]+[$]debug[[:space:]]*=[[:space:]]*['"]?(1|true)|public[[:space:]]+[$]error_reporting[[:space:]]*=[[:space:]]*['"](maximum|development|-1)|public[[:space:]]+[$]debug_lang[[:space:]]*=[[:space:]]*['"]?(1|true)) ~~ - ~~ Joomla debug/error reporting on: off in production (CFG1)
+CRY6 ~~ f ~~ - ~~ @EXAMPLES ~~ (^|/)configuration[.]php$ ~~ - ~~ Joomla configuration.php (DB password, $secret) in repo: keep out of VCS, rotate (CRY6)
+JML10 ~~ i ~~ [.]xml$ ~~ - ~~ <(server|downloadurl)[^>]*>[[:space:]]*http:// ~~ - ~~ update/download server over plain HTTP: HTTPS (update hijack) (JML10, INT8)

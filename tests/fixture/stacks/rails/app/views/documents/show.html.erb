@@ -1,0 +1,13 @@
+<h1><%= @document.title %></h1>
+<div><%= raw @document.body %></div>
+<div><%== @document.summary %></div>
+<p><%= @document.notes.html_safe %></p>
+<p><%= "<br>".html_safe %></p>
+<p><%= link_to @document.author.name, @document.author.website %></p>
+<p><%= link_to "Edit", edit_document_path(@document) %></p>
+<%= form_with model: @document do |f| %>
+  <%= f.file_field :attachment, direct_upload: true %>
+  <%= f.file_field :cover %>
+  <%= f.collection_select :role_id, Role.all, :id, :name %>
+  <%= f.collection_select :category_id, Category.all, :id, :name %>
+<% end %>

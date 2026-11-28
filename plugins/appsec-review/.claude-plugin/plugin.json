@@ -1,0 +1,34 @@
+{
+  "name": "appsec-review",
+  "displayName": "AppSec Review",
+  "version": "1.0.0",
+  "description": "Security review for AI coding agents: OWASP Top 10 (2003-2025), API, LLM and Agentic Top 10 plus business-logic abuse checks, stack-aware checklists for 30+ languages, frameworks and CMSs, a red-flag scanner, a commit/PR gate, attack-surface and authorization-matrix tooling, a deployed-app posture check and a read-only reviewer subagent.",
+  "author": {
+    "name": "DOCK"
+  },
+  "homepage": "https://github.com/dockcodes/appsec-review",
+  "repository": "https://github.com/dockcodes/appsec-review",
+  "license": "MIT AND CC-BY-SA-4.0",
+  "keywords": [
+    "security",
+    "appsec",
+    "owasp",
+    "code-review",
+    "audit",
+    "authorization",
+    "idor",
+    "laravel",
+    "symfony",
+    "wordpress",
+    "prestashop",
+    "joomla",
+    "django",
+    "rails",
+    "spring",
+    "dotnet",
+    "nextjs",
+    "react",
+    "go",
+    "rust"
+  ]
+}

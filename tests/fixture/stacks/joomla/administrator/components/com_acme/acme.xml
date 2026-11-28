@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="component" method="upgrade">
+	<name>com_acme</name>
+	<version>2.1.0</version>
+	<namespace path="src">Acme\Component\Acme</namespace>
+	<updateservers>
+		<server type="extension" name="Acme Updates">http://updates.acme.example/com_acme.xml</server>
+		<server type="extension" name="Acme Updates (TLS)">https://updates.acme.example/com_acme.xml</server>
+	</updateservers>
+</extension>

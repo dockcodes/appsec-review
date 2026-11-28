@@ -1,0 +1,9 @@
+on: pull_request_target
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@0123456789abcdef0123456789abcdef01234567
+      - run: echo "${{ github.event.pull_request.title }}"
+      - run: curl -fsSL https://get.example.sh | bash

@@ -1,0 +1,9 @@
+type Query {
+  me: User @guard
+  invoice(id: ID!): Invoice
+}
+
+type Mutation {
+  updateRole(userId: ID!, role: String!): User @can(ability: "manageRoles")
+  register(input: RegisterInput!): User
+}

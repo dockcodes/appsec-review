@@ -1,0 +1,11 @@
+android {
+    defaultConfig {
+        buildConfigField "String", "API_BASE_URL", "\"https://api.shop.example.com\""
+        buildConfigField "String", "PAYMENT_SECRET", "\"pay_9f8e7d6c5b4a39281706\""
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+        }
+    }
+}

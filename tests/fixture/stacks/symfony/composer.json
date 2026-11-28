@@ -1,0 +1,12 @@
+{
+    "name": "acme/portal",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "api-platform/core": "^3.3",
+        "doctrine/orm": "^3.2",
+        "symfony/framework-bundle": "7.1.*",
+        "symfony/security-bundle": "7.1.*",
+        "symfony/ux-live-component": "^2.18"
+    }
+}

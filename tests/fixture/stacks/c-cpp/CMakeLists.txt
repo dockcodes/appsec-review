@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(edge_server C CXX)
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O2 -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fPIE")
+set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -fno-stack-protector -Wno-format-security")
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -pie -Wl,-z,relro,-z,now")
+add_executable(edge_server src/parser.c src/server.cpp)

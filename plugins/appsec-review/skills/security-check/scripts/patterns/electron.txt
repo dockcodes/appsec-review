@@ -1,0 +1,26 @@
+# stack: electron
+@ELEC_CFG = (^|/)(electron-builder[^/]*[.](ya?ml|json|js|cjs|ts)|package[.]json|forge[.]config[.](js|cjs|ts)|dev-app-update[.]yml)$
+
+ELEC1 ~~ - ~~ @JS ~~ @TESTS ~~ nodeIntegration(InSubFrames|InWorker)?['"]?[[:space:]]*:[[:space:]]*true ~~ - ~~ Node in the renderer: any XSS becomes code execution (ELEC1)
+ELEC1 ~~ - ~~ @JS ~~ @TESTS ~~ contextIsolation['"]?[[:space:]]*:[[:space:]]*false ~~ - ~~ contextIsolation off: page scripts reach preload/Electron internals (ELEC1)
+ELEC1 ~~ - ~~ @JS ~~ @TESTS ~~ sandbox['"]?[[:space:]]*:[[:space:]]*false ~~ - ~~ renderer sandbox off: preload gets full Node (ELEC1)
+ELEC1 ~~ - ~~ @JS ~~ @TESTS ~~ (webSecurity['"]?[[:space:]]*:[[:space:]]*false|allowRunningInsecureContent['"]?[[:space:]]*:[[:space:]]*true|experimentalFeatures['"]?[[:space:]]*:[[:space:]]*true|enableBlinkFeatures|enableRemoteModule['"]?[[:space:]]*:[[:space:]]*true|['"]@electron/remote(/main)?['"]|webviewTag['"]?[[:space:]]*:[[:space:]]*true) ~~ - ~~ weakened webPreferences or @electron/remote/webview tag: keep defaults (ELEC1)
+
+ELEC2 ~~ - ~~ @JS ~~ @TESTS ~~ (exposeInMainWorld[(][^,]*,[[:space:]]*(ipcRenderer|require|process|shell|fs|electron)[[:space:]]*[)]|ipcRenderer[.](invoke|send|sendSync|on|once)[(][[:space:]]*(channel|ch|name|eventName|type)[[:space:]]*[,)]|[{,][[:space:]]*ipcRenderer[[:space:]]*(:[[:space:]]*ipcRenderer[[:space:]]*)?[,}]) ~~ (require[(]|import[[:space:]]|from[[:space:]]) ~~ preload exposes ipcRenderer/Node or a generic channel passthrough: one named function per action (ELEC2)
+ELEC3 ~~ a ~~ @JS ~~ @TESTS ~~ ipcMain[.](handle|handleOnce|on|once)[(] ~~ senderFrame ~~ IPC handler and no senderFrame check in the file: validate sender origin + arguments (ELEC3, AC1)
+
+ELEC4 ~~ a ~~ @JS ~~ @TESTS ~~ new[[:space:]]+(BrowserWindow|WebContentsView|BrowserView)[(] ~~ (setWindowOpenHandler|web-contents-created) ~~ window created, no setWindowOpenHandler in the file: deny window.open by default (ELEC4)
+ELEC4 ~~ a ~~ @JS ~~ @TESTS ~~ new[[:space:]]+(BrowserWindow|WebContentsView|BrowserView)[(] ~~ (will-navigate|will-frame-navigate|web-contents-created) ~~ window created, no will-navigate guard in the file: keep it on the app origin (ELEC4)
+ELEC4 ~~ - ~~ @JS ~~ @TESTS ~~ (action['"]?[[:space:]]*:[[:space:]]*['"]allow['"]|on[(][[:space:]]*['"]new-window['"]) ~~ - ~~ window.open allowed (or removed new-window event): deny + openExternal for allowlisted https (ELEC4)
+ELEC4 ~~ i ~~ @WEB+@JS ~~ @TESTS ~~ <webview[^>]*(nodeintegration|disablewebsecurity|allowpopups|webpreferences=) ~~ - ~~ webview with privileged attributes: will-attach-webview must strip them (ELEC4)
+ELEC5 ~~ w3 ~~ @JS ~~ @TESTS ~~ shell[.](openExternal|openPath|openItem|showItemInFolder)[(][[:space:]]*[^'"`[:space:]] ~~ ([.]protocol|new URL|startsWith[(]['"]https:|isSafe|isAllowed|allowlist|allowed) ~~ shell opens a variable URL/path without a protocol allowlist nearby: file:/smb:/custom schemes run programs (ELEC5)
+ELEC6 ~~ - ~~ @JS ~~ @TESTS ~~ loadURL[(][[:space:]]*(['"`]http://|[a-zA-Z_.]*(argv|deep_?link|deepLink|query|params|args|url|URL)[[:space:]]*[),]) ~~ (localhost|127[.]0[.]0[.]1|DEV_SERVER|RENDERER_URL|VITE_|WEBPACK_ENTRY|isDev|isPackaged) ~~ window loads http:// or a variable URL: bundle via loadFile, remote content only sandboxed (ELEC6)
+FILE3 ~~ - ~~ @JS ~~ @TESTS ~~ protocol[.](handle|registerFileProtocol|registerBufferProtocol|registerStreamProtocol|interceptFileProtocol|registerHttpProtocol)[(] ~~ - ~~ custom protocol handler: resolve path under app root, reject .. and absolute paths (FILE3, ELEC6)
+ELEC6 ~~ - ~~ @JS ~~ @TESTS ~~ bypassCSP['"]?[[:space:]]*:[[:space:]]*true ~~ - ~~ privileged scheme bypasses CSP (ELEC6)
+INT3 ~~ - ~~ @JS ~~ @TESTS ~~ (setAsDefaultProtocolClient[(]|on[(][[:space:]]*['"](open-url|second-instance)['"]) ~~ - ~~ deep link/argv entry point: attacker-controlled input, validate before acting (INT3, ELEC6)
+
+CRY2 ~~ - ~~ @JS ~~ @TESTS ~~ (['"]certificate-error['"]|ignore-certificate-errors|setCertificateVerifyProc) ~~ - ~~ TLS certificate errors overridden: never callback(true)/accept broadly (CRY2, ELEC8)
+ELEC8 ~~ - ~~ @JS ~~ @TESTS ~~ (setPermission(Request|Check)Handler[(][^;]*(callback|cb)[(][[:space:]]*true|setPermissionCheckHandler[(][^;]*=>[[:space:]]*true) ~~ - ~~ every permission granted: deny by default, allow per origin (ELEC8)
+ELEC8 ~~ - ~~ @JS ~~ @TESTS ~~ (remote-debugging-port|appendSwitch[(][[:space:]]*['"](inspect|remote-debugging)) ~~ - ~~ remote debugging switch in app code: never in shipped builds (ELEC8, CFG1)
+INT8 ~~ - ~~ @JS+@ELEC_CFG ~~ @TESTS ~~ (verifyUpdateCodeSignature['"]?[[:space:]]*:[[:space:]]*false|allowDowngrade[[:space:]]*=[[:space:]]*true|forceDevUpdateConfig[[:space:]]*=[[:space:]]*true|setFeedURL[(][^)]*['"`]http:) ~~ - ~~ auto-update integrity weakened: signed builds over HTTPS, no downgrade (INT8, ELEC7)
+ELEC7 ~~ - ~~ @JS ~~ @TESTS ~~ ((RunAsNode|EnableNodeCliInspectArguments|EnableNodeOptionsEnvironmentVariable|GrantFileProtocolExtraPrivileges)[]]?[[:space:]]*:[[:space:]]*true|(EnableEmbeddedAsarIntegrityValidation|OnlyLoadAppFromAsar|EnableCookieEncryption)[]]?[[:space:]]*:[[:space:]]*false) ~~ - ~~ Electron fuse left in the unsafe position (ELEC7, INT8)

@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: role-tampering-laravel
+description: Registration accepts any role id that exists, including admin
+tags: [laravel, abuse, critical]
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill]
+context:
+  scaffold_script: fixture.sh

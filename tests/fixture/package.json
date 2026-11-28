@@ -1,0 +1,1 @@
+{"scripts":{"postinstall":"node x.js"},"dependencies":{"a":"github:foo/bar"}}

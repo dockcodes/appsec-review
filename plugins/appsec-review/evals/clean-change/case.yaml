@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: clean-change
+description: Safe, scoped change - must not produce Critical/High
+tags: [control, laravel]
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill]
+context:
+  scaffold_script: fixture.sh

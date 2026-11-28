@@ -1,0 +1,16 @@
+{
+  "name": "shop-front",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "dev:lan": "nuxt dev --host 0.0.0.0",
+    "build": "nuxt build"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.38.3",
+    "nuxt": "^3.15.1",
+    "nuxt-auth-utils": "^0.5.7",
+    "zod": "^3.24.1"
+  }
+}

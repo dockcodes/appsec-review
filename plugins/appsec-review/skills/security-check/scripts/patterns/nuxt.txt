@@ -1,0 +1,26 @@
+# stack: nuxt
+@NUXT_SRV = (^|/)server/(api|routes)/.*[.](ts|js|mts|mjs)$
+@NUXT_CONF = (^|/)(nuxt|app)[.]config[.](js|mjs|ts|mts)$
+@NUXT_MW = (^|/)(app/)?middleware/[^/]*[.](ts|js)$
+@NUXT_RUN = (^|/)(package[.]json|Dockerfile[^/]*|(docker-)?compose[^/]*[.]ya?ml|Procfile|ecosystem[.]config[.]c?js)$|[.]sh$
+
+NUXT1 ~~ da ~~ @NUXT_SRV ~~ @TESTS ~~ (defineEventHandler|eventHandler|defineCachedEventHandler)[(] ~~ (requireUserSession|getUserSession|setUserSession|replaceUserSession|getServerSession|getServerToken|requireAuth|requireUser|requireAdmin|event[.]context[.](user|auth|session)|verifySignature|timingSafeEqual) ~~ Nitro handler with no session/auth call in the file: public endpoint (NUXT1, AC1)
+NUXT1 ~~ - ~~ @NUXT_MW ~~ @TESTS ~~ navigateTo[(][[:space:]]*['"`]/(login|signin|sign-in|auth) ~~ - ~~ route middleware is a page guard only: server/api handlers must check auth themselves (NUXT1, AC1)
+AC4 ~~ - ~~ @JS ~~ @TESTS ~~ (data:[[:space:]]*|[.][.][.][[:space:]]*|[.](create|update|insert|save|upsert|values|set|assign)[(][^)]*)(await[[:space:]]+)?readBody[(] ~~ - ~~ readBody() straight into the ORM: readValidatedBody + strict schema (AC4, NUXT2)
+AC2 ~~ - ~~ @JS ~~ @TESTS ~~ (findUnique|findFirst|findById|findOne|findByPk|where|eq[(])[^;]*getRouterParam ~~ - ~~ object by route param: scope the query to the session user/tenant (AC2, NUXT2)
+
+BL1 ~~ - ~~ @JS ~~ @TESTS ~~ (setUserSession|replaceUserSession)[(][^;]*(body[.]|readBody|getQuery|query[.]) ~~ - ~~ session identity/role from the request: derive from the DB (BL1, NUXT3)
+BL4 ~~ - ~~ @JS ~~ @TESTS ~~ setUserSession[(] ~~ - ~~ setUserSession merges into the current session: at login use replaceUserSession/clear so impersonation and stale keys die (BL4, NUXT3)
+CRY6 ~~ i ~~ @JS ~~ @TESTS ~~ ([.]public[.][a-z_]*|public['"]?[[:space:]]*:[[:space:]]*[{][^}]*)(secret|password|private_?key|service_?role|api_?token|access_?token|client_?secret) ~~ - ~~ secret-named key in runtimeConfig.public: shipped to every browser (CRY6, NUXT4)
+
+RF1 ~~ - ~~ @JS ~~ @TESTS ~~ (useFetch|useLazyFetch|[$]fetch|ofetch|proxyRequest|sendProxy)[(][[:space:]]*(event[[:space:]]*,[[:space:]]*)?([(][)][[:space:]]*=>[[:space:]]*)?(route[.](query|params)[.]|getQuery[(]|query[.][a-zA-Z]|useRoute[(][)][.]query) ~~ - ~~ server-side fetch/proxy to a URL from the request: SSRF guard (RF1, NUXT5)
+INT9 ~~ - ~~ @JS ~~ @TESTS ~~ (defineCachedEventHandler|cachedEventHandler|defineCachedFunction|cachedFunction)[(] ~~ (getKey|varies) ~~ Nitro cache: getKey/varies must include user/tenant for personal data; errors not cached (INT9, BL8, NUXT6)
+BL8 ~~ i ~~ @NUXT_CONF ~~ - ~~ ['"]/?[^'"]*(account|dashboard|profile|/me|admin|user|settings|orders?|cart|checkout|billing|api)[^'"]*['"][[:space:]]*:[[:space:]]*[{][^}]*(swr|isr|cache|prerender) ~~ (swr|isr|cache|prerender)['"]?[[:space:]]*:[[:space:]]*false ~~ routeRules cache/prerender on a personal or API path: rendered once for everyone (BL8, NUXT6)
+XSS1 ~~ - ~~ @JS ~~ @TESTS ~~ innerHTML['"]?[[:space:]]*:[[:space:]]*[^'"`[:space:]] ~~ - ~~ innerHTML from data (useHead/render fn): escape < in JSON-LD, never user HTML (XSS1, NUXT7)
+RF5 ~~ - ~~ @JS ~~ @TESTS ~~ (navigateTo|sendRedirect)[(][^;]*(route[.]query|getQuery[(]|query[.](next|redirect|returnTo|return_to|url|return|callback)|useRoute[(][)][.]query) ~~ - ~~ redirect target from the query: relative paths only (RF5, NUXT7)
+BL7 ~~ - ~~ @JS ~~ @TESTS ~~ xForwardedFor['"]?[[:space:]]*:[[:space:]]*true ~~ - ~~ client IP from X-Forwarded-For: only behind a proxy that overwrites it, never for rate limits (BL7, NUXT7)
+INJ6 ~~ - ~~ @JS ~~ @TESTS ~~ xForwardedHost['"]?[[:space:]]*:[[:space:]]*true ~~ - ~~ host from X-Forwarded-Host: never for absolute links/tenant choice (INJ6, NUXT7)
+
+CFG1 ~~ - ~~ @NUXT_RUN ~~ - ~~ nux(t|i)[[:space:]]+dev[^'"]*(--host|0[.]0[.]0[.]0) ~~ - ~~ Nuxt dev server bound to the network: dev server/DevTools expose files and code (CFG1, NUXT8)
+AC9 ~~ - ~~ @NUXT_CONF ~~ - ~~ sourcemap['"]?[[:space:]]*:[[:space:]]*(true|[{][^}]*client['"]?[[:space:]]*:[[:space:]]*true) ~~ - ~~ client source maps in production build (AC9, NUXT8)
+CFG3 ~~ - ~~ @NUXT_CONF+@NUXT_SRV ~~ - ~~ cors['"]?[[:space:]]*:[[:space:]]*true ~~ - ~~ routeRules cors:true = Access-Control-Allow-Origin * on these routes: not on cookie-authenticated APIs (CFG3, NUXT8)

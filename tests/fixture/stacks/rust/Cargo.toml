@@ -1,0 +1,12 @@
+[package]
+name = "shop-api"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+axum = "0.7"
+actix-web = "4"
+sqlx = { version = "0.8", features = ["postgres", "macros"] }
+jsonwebtoken = "9"
+tower-http = { version = "0.6", features = ["cors", "fs"] }
+reqwest = "0.12"

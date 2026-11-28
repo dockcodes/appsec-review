@@ -1,0 +1,9 @@
+http:
+  middlewares:
+    admin-allowlist:
+      ipAllowList:
+        sourceRange:
+          - "10.8.0.0/24"
+    secure-headers:
+      headers:
+        stsSeconds: 31536000

@@ -1,0 +1,28 @@
+services:
+  traefik:
+    image: traefik:v3.1
+    command:
+      - "--providers.docker=true"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.websecure.forwardedHeaders.insecure=true"
+      - "--entrypoints.web.forwardedHeaders.trustedIPs=173.245.48.0/20,103.21.244.0/22"
+      - "--api.insecure=true"
+      - "--api.dashboard=true"
+    ports:
+      - "80:80"
+      - "443:443"
+  app:
+    image: registry.example.com/shop/app:1.4.2
+    environment:
+      APP_ENV: production
+      PAYMENT_SECRET_KEY: pay_9f8e7d6c5b4a3928
+      SESSION_LIFETIME: 120
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      JWT_SECRET: ${JWT_SECRET}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.app.rule=Host(`shop.example.com`)"
+      - "traefik.http.routers.app.middlewares=admin-ip,rl"
+      - "traefik.http.middlewares.admin-ip.ipallowlist.sourcerange=10.8.0.0/24"
+      - "traefik.http.middlewares.rl.ratelimit.average=20"
+      - "traefik.http.middlewares.rl.ratelimit.burst=40"

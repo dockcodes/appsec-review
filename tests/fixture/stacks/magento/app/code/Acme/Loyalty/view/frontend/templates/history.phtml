@@ -1,0 +1,11 @@
+<?php
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Acme\Loyalty\Block\History $block */
+?>
+<h2><?= $block->getTitle() ?></h2>
+<h2><?= $escaper->escapeHtml($block->getTitle()) ?></h2>
+<a href="<?= $escaper->escapeUrl($block->getRedeemUrl()) ?>"><?= $escaper->escapeHtml(__('Redeem')) ?></a>
+<span><?= (int) $block->getPoints() ?></span>
+<div><?= $block->getChildHtml('loyalty.summary') ?></div>
+<script type="text/x-magento-init"><?= /* @noEscape */ $block->getJsLayout() ?></script>
+<?php echo $note; ?>

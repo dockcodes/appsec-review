@@ -1,0 +1,4 @@
+[project]
+name = "report-worker"
+version = "0.1.0"
+dependencies = ["requests==2.32.3", "jinja2==3.1.5", "lxml==5.3.0", "pyjwt==2.10.1"]

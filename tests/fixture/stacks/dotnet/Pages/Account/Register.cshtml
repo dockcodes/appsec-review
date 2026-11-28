@@ -1,0 +1,8 @@
+@page
+@model RegisterModel
+<h1>@Html.Raw(Model.WelcomeHtml)</h1>
+<script>var cfg = @Html.Raw(Json.Serialize(Model.Config));</script>
+<p>@Model.Input.Email</p>
+<form method="post">
+    <input asp-for="Input.Email" />
+</form>

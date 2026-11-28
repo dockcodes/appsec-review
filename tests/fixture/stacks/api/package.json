@@ -1,0 +1,12 @@
+{
+  "name": "shop-api",
+  "private": true,
+  "dependencies": {
+    "@apollo/server": "4.11.0",
+    "@trpc/server": "10.45.2",
+    "graphql": "16.9.0",
+    "graphql-yoga": "5.7.0",
+    "method-override": "3.0.0",
+    "socket.io": "4.8.0"
+  }
+}

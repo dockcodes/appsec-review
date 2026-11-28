@@ -1,0 +1,92 @@
+GET	/api/Orders/{id}	route	Shop.Api/Controllers/OrdersController.cs:11	[Authorize]
+POST	/api/Orders	route	Shop.Api/Controllers/OrdersController.cs:14	[Authorize] [Authorize(Roles=Admin)]
+GET	/status	route	Shop.Api/Controllers/OrdersController.cs:19	[Authorize] [AllowAnonymous]
+GET	/admin/stats	route	Shop.Api/Program.cs:5	RequireAuthorization(AdminPolicy)
+POST	/api/reports	route	Shop.Api/Program.cs:6	RequireAuthorization()
+GET	/ping	route	Shop.Api/Program.cs:8	?
+GET	/items/{item_id}	route	api/routers/items.py:11	Depends(get_current_user)
+POST	/items	route	api/routers/items.py:16	Depends(require_admin)
+DELETE	/items/{item_id}	route	api/routers/items.py:21	Depends(get_current_user)
+WS	/items/ws	ws	api/routers/items.py:29	?
+GET	/api/projects/{id}	route	app/api/projects/[id]/route.ts:4	in-file:auth()
+DELETE	/api/projects/{id}	route	app/api/projects/[id]/route.ts:9	in-file:auth()
+POST	action:updatePlan	action	app/billing/actions.ts:5	?
+POST	action:cancelSubscription	action	app/billing/actions.ts:9	?
+GET	/V1/acme/orders/:orderId	route	app/code/Acme/Api/etc/webapi.xml:3	self
+POST	/V1/acme/quote	route	app/code/Acme/Api/etc/webapi.xml:9	public(anonymous)
+GET	/notes/{noteId}	route	app/routes/notes.$noteId.tsx:3	?
+POST	/notes/{noteId}	action	app/routes/notes.$noteId.tsx:7	?
+GET	/health	route	backend/routes/orders.js:7	?
+GET	/orders/:id	route	backend/routes/orders.js:8	requireAuth
+POST	/orders	route	backend/routes/orders.js:9	requireAuth requireRole(manager)
+DELETE	/orders/:id	route	backend/routes/orders.js:10	?
+ANY	/index.php?option=com_acme&task=item.save	route	components/com_acme/src/Controller/ItemController.php:9	?
+ANY	/users	route	config/routes.rb:2	devise
+GET	/	route	config/routes.rb:3	?
+RESOURCE	/projects	route	config/routes.rb:5	?
+RESOURCE	/projects/:project_id/tasks	route	config/routes.rb:6	?
+POST	/projects/:id/archive	route	config/routes.rb:8	?
+GET	/admin/reports/:id	route	config/routes.rb:13	?
+ANY	/sidekiq	route	config/routes.rb:17	authenticate(user)
+POST	/webhooks/github	webhook	config/routes.rb:20	?
+QUERY	me	rpc	graphql/schema.graphql:2	@guard
+QUERY	invoice	rpc	graphql/schema.graphql:3	?
+MUTATION	updateRole	rpc	graphql/schema.graphql:7	@can(ability:manageRoles)
+MUTATION	register	rpc	graphql/schema.graphql:8	?
+GET	/healthz	route	internal/http/router.go:6	?
+GET	/api/v1/invoices/:id	route	internal/http/router.go:10	AuthRequired()
+POST	/api/v1/invoices	route	internal/http/router.go:11	AuthRequired()
+DELETE	/api/v1/admin/users/:id	route	internal/http/router.go:14	AuthRequired() RequireRole(admin)
+POST	/payments/callback	webhook	internal/http/router.go:15	?
+ANY	/index.php?fc=module&module=acmepay&controller=validation	route	modules/acmepay/controllers/front/validation.php:3	?
+ANY	/index.php?fc=module&module=acmepay&controller=validation&ajax=1&action=Refund	action	modules/acmepay/controllers/front/validation.php:10	?
+RPC	/acme.billing.v1.BillingService/GetInvoice	rpc	proto/billing.proto:6	?
+RPC	/acme.billing.v1.BillingService/RefundInvoice	rpc	proto/billing.proto:7	?
+GET	/api/user	route	routes/api.php:6	middleware(auth:sanctum)
+POST	/api/register	route	routes/api.php:10	?
+RESOURCE	/api/v1/projects	route	routes/api.php:13	middleware(auth:sanctum,tenant)
+PATCH	/api/v1/profile	route	routes/api.php:14	middleware(auth:sanctum,tenant)
+CHANNEL	tenant.{tenantId}.orders	ws	routes/channels.php:5	callback
+GET	/	route	routes/web.php:8	?
+POST	/stripe/webhook	webhook	routes/web.php:9	?
+GET	/dashboard	route	routes/web.php:12	middleware(auth,verified)
+RESOURCE	/invoices	route	routes/web.php:13	middleware(auth,verified)
+GET	/admin/users/{user}	route	routes/web.php:16	middleware(auth,verified) middleware(can:admin)
+POST	/admin/impersonate/{user}	route	routes/web.php:17	middleware(auth,verified) middleware(can:admin)
+GET	/export/{report}	route	routes/web.php:21	middleware(signed)
+POST	/export/{report}	route	routes/web.php:21	middleware(signed)
+GET	/legacy/{id}	route	rust/src/main.rs:3	AuthUser
+GET	/api/notes/:id	route	rust/src/main.rs:10	?
+DELETE	/api/notes/:id	route	rust/src/main.rs:10	?
+POST	/api/notes	route	rust/src/main.rs:11	?
+GET	/api/users/{id}	route	server/api/users/[id].get.ts:1	in-file:requireUserSession
+RESOURCE	/orders	route	shop/urls.py:9	?
+ANY	/admin/	route	shop/urls.py:12	admin.site(staff)
+ANY	/	route	shop/urls.py:13	?
+ANY	/account/<int:pk>/	route	shop/urls.py:14	login_required(views.account)
+ANY	/reports/(?P<year>[0-9]+)/	route	shop/urls.py:15	?
+ANY	/payments/ipn/	webhook	shop/urls.py:16	?
+GET	/admin/users/{id}	route	src/Controller/Admin/UserController.php:14	IsGranted(ROLE_ADMIN)
+POST	/admin/users/{id}/role	route	src/Controller/Admin/UserController.php:20	IsGranted(ROLE_ADMIN)
+PUT	/admin/users/{id}/role	route	src/Controller/Admin/UserController.php:20	IsGranted(ROLE_ADMIN)
+GET	/invoices/:id	route	src/invoices/invoices.controller.ts:8	@UseGuards(AuthGuard(jwt))
+POST	/invoices	route	src/invoices/invoices.controller.ts:13	@UseGuards(AuthGuard(jwt)) @Roles(admin)
+DELETE	/invoices/:id	route	src/invoices/invoices.controller.ts:19	@UseGuards(AuthGuard(jwt))
+GET	/api/accounts/{id}	route	src/main/java/com/acme/web/AccountController.java:10	?
+POST	/api/accounts	route	src/main/java/com/acme/web/AccountController.java:16	@PreAuthorize(hasRole(ADMIN))
+PUT	/api/accounts/{id}/close	route	src/main/java/com/acme/web/AccountController.java:21	?
+GET	/admin	route	src/routes/admin/+page.server.ts:4	in-file:locals.user
+POST	/admin	action	src/routes/admin/+page.server.ts:9	in-file:locals.user
+POST	/admin?/promote	action	src/routes/admin/+page.server.ts:12	in-file:locals.user
+ANY	/acme/report/{node}	route	web/modules/custom/acme/acme.routing.yml:1	_permission(access acme reports)
+GET	/acme/feed	route	web/modules/custom/acme/acme.routing.yml:8	public(_access)
+GET	/billing/invoices/<int:invoice_id>	route	webapp/views.py:7	@login_required
+POST	/billing/invoices/<int:invoice_id>	route	webapp/views.py:7	@login_required
+GET	/billing/health	route	webapp/views.py:13	?
+GET	/wp-json/shop-sync/v1/orders/(?P<id>\d+)	route	wp-content/plugins/shop-sync/shop-sync.php:7	public(__return_true)
+POST	/wp-json/shop-sync/v1/settings	route	wp-content/plugins/shop-sync/shop-sync.php:12	permission_callback
+ANY	/wp-admin/admin-ajax.php?action=shop_sync_export	action	wp-content/plugins/shop-sync/shop-sync.php:19	logged-in(any-role) in-file:current_user_can()
+ANY	/wp-admin/admin-ajax.php?action=shop_sync_track	action	wp-content/plugins/shop-sync/shop-sync.php:20	public(nopriv)
+ANY	/wp-admin/admin-post.php?action=shop_sync_reset	action	wp-content/plugins/shop-sync/shop-sync.php:21	logged-in(any-role) in-file:current_user_can()
+ANY	/report/index	route	yiiapp/controllers/ReportController.php:15	in-file:AccessControl
+ANY	/report/download-pdf	route	yiiapp/controllers/ReportController.php:20	in-file:AccessControl

@@ -1,0 +1,25 @@
+# stack: api
+@API_GQL = [.](graphqls?|gql)$
+@API_OPENAPI = (^|/)[^/]*(openapi|swagger)[^/]*[.](ya?ml|json)$
+
+PROTO1 ~~ i ~~ @CODE+@CONF ~~ @TESTS ~~ (introspection['"]?[[:space:]]*(:|=>|=)[[:space:]]*true|introspection[.]enabled[[:space:]]*[=:][[:space:]]*true|extension[.]introspection[{]) ~~ - ~~ GraphQL introspection on: off in production unless the schema is public by design (PROTO1)
+PROTO1 ~~ i ~~ @CODE+@CONF ~~ @TESTS ~~ ((playground|graphiql)['"]?[[:space:]]*(:|=>|=)[[:space:]]*(true|[{])|graphiql[.]enabled[[:space:]]*[=:][[:space:]]*true|landingpagelocaldefault|landingpagegraphqlplayground) ~~ (production|node_env|is_?dev|debug|^[[:space:]]*import[[:space:]]|from[[:space:]]+['"]) ~~ GraphQL IDE/playground enabled: off in production or behind auth (PROTO1)
+ERR2 ~~ i ~~ @CODE+@CONF ~~ @TESTS ~~ (maskederrors['"]?[[:space:]]*:[[:space:]]*false|includestacktraceinerrorresponses['"]?[[:space:]]*:[[:space:]]*true|includeexceptiondetails[[:space:]]*=[[:space:]]*true) ~~ - ~~ GraphQL errors unmasked (stack, SQL, internals in extensions): mask in production (PROTO1, ERR2)
+PROTO2 ~~ i ~~ @CODE+@CONF ~~ @TESTS ~~ (allowbatchedhttprequests['"]?[[:space:]]*:[[:space:]]*true|batching['"]?[[:space:]]*:[[:space:]]*true) ~~ - ~~ batched GraphQL operations: cap batch size, rate-limit and cost per operation, not per HTTP request (PROTO2)
+PROTO5 ~~ i ~~ @CODE ~~ @TESTS ~~ csrfprevention['"]?[[:space:]]*:[[:space:]]*false ~~ - ~~ Apollo CSRF prevention off: cookie-authenticated GraphQL becomes CSRF-able via simple GET/form requests (PROTO5, RF3)
+PROTO4 ~~ di ~~ @API_GQL ~~ - ~~ ([(,][[:space:]]*|^[[:space:]]+)(role|roles|is_?admin|is_?staff|owner_?id|tenant_?id|account_?id|organization_?id|price|balance|credits|permissions|plan|verified|email_?verified)[[:space:]]*:[[:space:]]*[[a-z] ~~ - ~~ privileged field in schema: as input/argument only for actors allowed to set it (PROTO4, AC4, BL1)
+
+PROTO9 ~~ i ~~ @JS ~~ @TESTS ~~ ((delete|remove|destroy|admin|update|grant|revoke|ban|impersonate|refund|transfer|approve|setrole|changerole|promote)[a-z]*['"]?[[:space:]]*:[[:space:]]*publicprocedure|publicprocedure[^;]*[.]mutation[(]) ~~ (login|signin|signup|sign_up|register|logout|forgotpassword|resetpassword|requestpasswordreset|verifyemail|contact|subscribe|newsletter|waitlist) ~~ public tRPC mutation: only login/signup-type actions - everything else protectedProcedure + role/ownership check (PROTO9, AC3)
+
+PROTO6 ~~ i ~~ @CODE ~~ @TESTS ~~ (reflection[.]register[(]|enable_server_reflection[(]|protoreflectionservice|mapgrpcreflectionservice|addgrpcreflection|reflectionservice[(]|tonic_reflection) ~~ (isdevelopment|isdev|debug|!production) ~~ gRPC server reflection lists every method: off in production or behind auth (PROTO6)
+CRY2 ~~ i ~~ @CODE ~~ @TESTS ~~ (grpc[.]withinsecure[(]|insecure[.]newcredentials[(]|grpc[.]insecure_channel[(]|add_insecure_port[(]|credentials[.]createinsecure[(]|servercredentials[.]createinsecure[(]|[.]useplaintext[(]) ~~ - ~~ plaintext gRPC: only on loopback or inside a mesh with mTLS (PROTO6, CRY2)
+PROTO6 ~~ d ~~ [.]proto$ ~~ - ~~ ^[[:space:]]*rpc[[:space:]]+[A-Za-z_]+ ~~ - ~~ new RPC: covered by the auth interceptor (unary + stream) and a per-method authz rule? (PROTO6, AC1)
+
+PROTO7 ~~ - ~~ (^|/)routes/channels[.]php$ ~~ - ~~ (=>[[:space:]]*true[[:space:]]*[);,]|return[[:space:]]+true[[:space:]]*;) ~~ - ~~ broadcast channel authorized for every user: check membership/ownership of the channel id (PROTO7, AC2)
+PROTO7 ~~ - ~~ @RB ~~ @TESTS ~~ stream_(from|for)[[:space:]]*[(]?[^;]*params ~~ - ~~ ActionCable stream chosen by client params: reject unless the user may read it (PROTO7, AC2)
+PROTO7 ~~ i ~~ @CODE ~~ @TESTS ~~ (checkorigin[^}]*return[[:space:]]+true|setallowedorigin(s|patterns)[(][[:space:]]*"[*]"|verifyclient['"]?[[:space:]]*:[[:space:]]*[(][^)]*[)][[:space:]]*=>[[:space:]]*true|check_origin['"]?[[:space:]]*[:=][[:space:]]*false) ~~ - ~~ WebSocket Origin not checked: cross-site pages ride the user's cookies (CSWSH) - exact origin allowlist (PROTO7, CFG3)
+PROTO7 ~~ i ~~ @CODE ~~ @TESTS ~~ ((socket|client)[.]join[(][[:space:]]*(data|msg|payload|room[a-z_]*|channel[a-z_]*|params|body|message|args)([^a-z_]|$)|(join_room|enter_room)[(][^)]*(data|message|json|payload)) ~~ - ~~ room joined from client input: authorize membership before join (PROTO7, AC5)
+PROTO7 ~~ - ~~ @PY ~~ @TESTS ~~ ['"]websocket['"][[:space:]]*:[[:space:]]*[A-Za-z] ~~ OriginValidator ~~ Channels websocket route without AllowedHostsOriginValidator: cross-site WebSocket hijacking (PROTO7)
+
+PROTO10 ~~ i ~~ @CODE+@CONF ~~ @TESTS ~~ (methodoverride[(]|usehttpmethodoverride|x-http-method-override|http_method_override['"]?[[:space:]]*[:=][[:space:]]*true|hiddenmethod[.]filter[.]enabled[[:space:]]*[=:][[:space:]]*true|enablehttpmethodparameteroverride[(]) ~~ - ~~ HTTP method override: authz, CSRF, WAF and read-only rules must see the effective method (PROTO10)
+PROTO11 ~~ - ~~ @API_OPENAPI ~~ - ~~ ^[[:space:]]*['"]?security['"]?[[:space:]]*:[[:space:]]*[[][[:space:]]*[]] ~~ - ~~ operation marked public (security: []): intended for anonymous callers? (PROTO11, AC1)

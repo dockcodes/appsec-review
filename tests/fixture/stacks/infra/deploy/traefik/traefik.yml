@@ -1,0 +1,20 @@
+entryPoints:
+  web:
+    address: ":80"
+  websecure:
+    address: ":443"
+    proxyProtocol:
+      insecure: true
+    forwardedHeaders:
+      trustedIPs:
+        - "173.245.48.0/20"
+        - "103.21.244.0/22"
+  internal:
+    address: ":8443"
+    forwardedHeaders:
+      trustedIPs: ["0.0.0.0/0"]
+api:
+  dashboard: true
+  insecure: false
+serversTransport:
+  insecureSkipVerify: false

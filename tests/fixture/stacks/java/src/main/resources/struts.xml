@@ -1,0 +1,8 @@
+<struts>
+    <constant name="struts.devMode" value="true" />
+    <constant name="struts.enable.DynamicMethodInvocation" value="false" />
+    <package name="app" extends="struts-default">
+        <action name="user_*" class="com.acme.web.UserAction" method="{1}" />
+        <action name="profile" class="com.acme.web.ProfileAction" method="view" />
+    </package>
+</struts>

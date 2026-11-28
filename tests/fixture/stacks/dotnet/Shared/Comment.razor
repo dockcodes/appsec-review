@@ -1,0 +1,5 @@
+<div class="comment">@((MarkupString)Comment.Body)</div>
+<div class="comment-title">@Comment.Title</div>
+@code {
+    [Parameter] public CommentDto Comment { get; set; }
+}

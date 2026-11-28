@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-config
+data:
+  APP_ENV: production
+  DB_HOST: postgres.shop.svc
+  DB_PASSWORD: Sup3rS3cretPassw0rd
+  MAILER_TOKEN_TTL: "3600"
+  FEATURE_TOKEN_LOGIN: "true"

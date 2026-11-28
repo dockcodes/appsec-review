@@ -1,0 +1,26 @@
+# stack: yii
+@YII_MODEL = (^|/)(models?|forms?)/.*[.]php$|Form[.]php$
+@YII_DEV = (^|/)environments/dev/|index-test[.]php$
+
+AC4 ~~ i ~~ @PHP ~~ @TESTS ~~ ['"][a-z_, ]*(role|is_?admin|admin|status|tenant_?id|account_?id|company_?id|owner_?id|user_?id|group_?id|created_?by|permissions?|balance|credits|plan_?id|verified)[a-z_, ]*['"][^]);=>]*[]]?[[:space:]]*,[[:space:]]*['"]safe['"] ~~ (['"]on['"][[:space:]]*=>|['"]!) ~~ privilege attribute marked safe: load()/->attributes lets the client set it - admin scenario or '!attr' (AC4, BL1, YII1)
+AC4 ~~ i ~~ @YII_MODEL ~~ @TESTS ~~ ^[[:space:]]*([[]|array[(])[[:space:]]*([[]|array[(])?[^]);]*['"][a-z_, ]*(role|role_?id|is_?admin|tenant_?id|account_?id|company_?id|owner_?id|balance|credits|plan_?id)[a-z_, ]*['"][^;]*,[[:space:]]*['"](required|integer|number|string|boolean|in|default|filter|each|trim|email|date|match)['"] ~~ (['"]on['"][[:space:]]*=>|['"]except['"][[:space:]]*=>|['"]safe['"]) ~~ privilege attribute has a rule in the default scenario, so load() assigns it: admin-only scenario ('on') or '!attr' (AC4, BL1, YII1)
+BL2 ~~ i ~~ @PHP ~~ @TESTS ~~ ['"][a-z_, ]*(role|role_?id|roles|group_?id|tenant_?id|account_?id|company_?id|organi[sz]ation_?id|plan_?id)[a-z_, ]*['"][^]);=>]*[]]?[[:space:]]*,[[:space:]]*['"]exist['"] ~~ - ~~ role/tenant validated with exist: admin role or another tenant passes too - 'in' with values this actor may assign (BL2, YII1)
+AC4 ~~ - ~~ @PHP ~~ @TESTS ~~ ->setAttributes[(][^;]*,[[:space:]]*false[[:space:]]*[)] ~~ - ~~ setAttributes(..., false) assigns every attribute, safe or not (AC4, YII1)
+AC4 ~~ d ~~ @PHP ~~ @TESTS ~~ (->load[(]|->attributes[[:space:]]*=|->setAttributes[(])[[:space:]]*([$]_(POST|GET|REQUEST)|Yii::(app[(][)]|[$]app)->request->|[$]this->request->|[$]request->) ~~ - ~~ massive assignment from request: check which attributes are safe in this scenario (AC4, YII1)
+
+AC2 ~~ a ~~ @PHP ~~ @TESTS ~~ extends[[:space:]]+[^[:space:]]*ActiveController ~~ checkAccess ~~ REST ActiveController without checkAccess(): index/view/update/delete on every row (AC2, AC3, YII2)
+AC2 ~~ - ~~ @PHP ~~ @TESTS ~~ (findOne|findAll|findByPk|findByAttributes)[(][[:space:]]*(Yii::(app[(][)]|[$]app)->request->(get|post|getQueryParam|getBodyParam)[(]|[$]_(GET|POST|REQUEST)[[]|[$](this->)?request->(get|post)[(]) ~~ - ~~ record loaded by raw request value: cast (int) (arrays become conditions) and scope to owner/tenant (AC2, INJ1)
+BL4 ~~ - ~~ @PHP ~~ @TESTS ~~ ->switchIdentity[(] ~~ - ~~ identity switch (impersonation?): top role only, never to admins, clear acting-as keys on login/logout, return verified server-side (BL4, AC10, YII5)
+
+INJ1 ~~ - ~~ @PHP ~~ @TESTS ~~ ((findBySql|findAllBySql|createCommand|queryAll|queryRow|queryScalar)[(][[:space:]]*|->condition[[:space:]]*[.]?=[[:space:]]*|['"]condition['"][[:space:]]*=>[[:space:]]*)("[^"]*[$][a-zA-Z_{]|"[^"]*"[[:space:]]*[.][[:space:]]*[$a-zA-Z_]|'[^']*'[[:space:]]*[.][[:space:]]*[$a-zA-Z_]) ~~ - ~~ SQL built with interpolation/concatenation: params/bindValue or hash conditions (INJ1, YII3)
+INJ1 ~~ - ~~ @PHP ~~ @TESTS ~~ (where|andWhere|orWhere|filterWhere|andFilterWhere|orderBy|addOrderBy)[(][[:space:]]*[[][[:space:]]*([$]_(GET|POST|REQUEST)|Yii::[$]app->request->|[$]request->|[$](sort|col|column|field|attr|attribute)[[:space:]]*=>) ~~ - ~~ column name from input as condition/sort key: keys are not escaped - allowlist (INJ1, YII3)
+
+XSS1 ~~ - ~~ @PHP ~~ @TESTS ~~ (Html|CHtml)::(a|tag|label|button|mailto|link)[(][[:space:]]*(['"][a-z0-9]+['"][[:space:]]*,[[:space:]]*)?[$][a-zA-Z_]+->[a-zA-Z_]+[[:space:]]*[,)] ~~ (Html::encode|CHtml::encode) ~~ Html::a()/tag() content is not encoded: wrap model values in Html::encode() (XSS1, YII4)
+XSS1 ~~ - ~~ @PHP ~~ @TESTS ~~ (['"]format['"][[:space:]]*=>[[:space:]]*['"]raw['"]|['"][a-zA-Z0-9_.]+:raw(:[^'"]*)?['"]) ~~ - ~~ raw format in GridView/DetailView: value must be encoded or purified (XSS1, YII4)
+FILE7 ~~ - ~~ @PHP ~~ @TESTS ~~ ->(render|renderPartial|renderAjax|renderFile)[(][[:space:]]*([$]_(GET|POST|REQUEST)|Yii::[$]app->request->|[$]this->request->|[$]request->) ~~ - ~~ view name/path from request: LFI - map through an allowlist (FILE7, YII4)
+
+RF3 ~~ i ~~ @PHP ~~ @TESTS ~~ enablecsrfvalidation['"]?[[:space:]]*(=|=>)[[:space:]]*false ~~ - ~~ CSRF validation disabled: only signed webhooks/token APIs (RF3, YII5)
+CRY6 ~~ m ~~ @PHP ~~ @TESTS+@EXAMPLES ~~ ['"]?cookieValidationKey['"]?[[:space:]]*(=>|=)[[:space:]]*['"][^'"]{8,}['"] ~~ (getenv|env[(]|[$]_ENV|[$]_SERVER) ~~ cookieValidationKey hard-coded: per-environment secret outside VCS, a known key forges cookies (CRY6, YII5)
+AC9 ~~ - ~~ @PHP ~~ @TESTS ~~ ['"](allowedIPs|ipFilters)['"][[:space:]]*=>[[:space:]]*([[]|array[(])[^])]*['"][*.]+['"] ~~ - ~~ debug/gii module reachable from any IP: request/session/DB dumps, gii = code generation (RCE) (AC9, YII6)
+CFG1 ~~ - ~~ @PHP ~~ @TESTS+@YII_DEV ~~ define[(][[:space:]]*['"]YII_(DEBUG['"][[:space:]]*,[[:space:]]*true|ENV['"][[:space:]]*,[[:space:]]*['"]dev) ~~ - ~~ debug/dev mode hard-coded in an entry script: production must read it from the environment (CFG1, YII6)
+CFG8 ~~ - ~~ @PHP ~~ @TESTS ~~ ['"]?trustedHosts['"]?[[:space:]]*(=>|=)[[:space:]]*[[][^]]*['"](0[.]0[.]0[.]0/0|[*]|::/0)['"] ~~ - ~~ every client trusted as proxy: X-Forwarded-* spoofable (CFG8, BL7, YII6)

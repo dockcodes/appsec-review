@@ -1,0 +1,21 @@
+# INJ - Injection & unsafe interpretation
+OWASP: A05:2025; A03:2021; A1:2017/2013/2010; A2:2007; A6:2003/04; A1 Unvalidated Input:2003/04; A4 XXE:2017; A3 Malicious File Execution:2007; API8:2019
+Related: XSS -> xss.md; deserialization -> integrity.md (INT1); prompt injection -> llm-agents.md; path traversal -> files.md
+
+Rule: untrusted data never becomes code, query structure, command, path, template or protocol syntax. Untrusted = every part of the request (headers, cookies, filenames), DB values users wrote, files, emails, webhooks, 3rd-party APIs, LLM output, CI inputs from forks.
+
+- **INJ1 SQL.** Parameterized queries/ORM bindings only. Identifiers (column, table, sort field, direction, JSON path) from input only through an allowlist map. Raw fragments (`whereRaw`, `orderByRaw`, `selectRaw`, `DB::raw`, `DB::select/statement`, `sequelize.literal`, `knex.raw`, `$queryRawUnsafe`, template literals in `.query()`) carry bindings, not interpolation. `LIKE` input escapes `%`/`_`. `IN (...)` built with bindings, not `implode`.
+- **INJ2 NoSQL/query objects.** Cast scalars and validate types so `{"$gt": ""}`, `$where`, `$regex`, `$ne` can't arrive; no server-side JS in queries.
+- **INJ3 OS commands.** Avoid the shell: argv arrays (`Process::run([...])`, `new Process([...])`, `execFile`, `spawn(cmd, args)` without `shell:true`). If a shell is unavoidable: `escapeshellarg` per argument, `--` before user operands, nothing from input in the program name. Option injection: values starting with `-` into git/curl/ffmpeg/tar/zip/convert/rsync/ssh.
+- **INJ4 Code & templates.** No `eval`, string `assert`, `create_function`, `preg_replace /e`, `new Function`, `vm.run*`, string `setTimeout`, dynamic `include/require`/`import()` with input. No rendering of user-provided template strings (`Blade::render`, Twig `createTemplate`, Jinja `from_string`, Handlebars compile) - SSTI = RCE; user-editable templates need a sandboxed engine with a variable allowlist.
+- **INJ5 Parsers.** XML: no external entities/DTD/XInclude (no `LIBXML_NOENT`/`LIBXML_DTDLOAD`, `resolve_entities=False`, `noent:false`), size limits. YAML: safe loader only. CSV/XLSX exports: cells starting with `= + - @ \t \r` prefixed with `'` (formula injection). Archives -> files.md.
+- **INJ6 Headers, mail, protocols.** No CR/LF from input into headers (`Location`, `Set-Cookie`, `Content-Disposition` filename -> RFC 5987 encode), mail headers (To/CC/Subject/From), SMTP/IMAP commands. LDAP filters/DNs escaped; XPath parameterized; `Host`/`X-Forwarded-Host` not used to build absolute URLs unless validated against trusted hosts.
+- **INJ7 Regex.** No user-supplied regex unless escaped (`preg_quote`, escape fn) or run on RE2/with timeout; app regexes on input free of catastrophic backtracking (`(a+)+`, `(.*)*`, `(\w|\d)+$` on long input) -> ReDoS.
+- **INJ8 Positive input validation.** Server-side allowlist of type, length, range, format, enum at the boundary; canonicalize first (Unicode NFC, decode once, trim); reject rather than "clean and continue" for structured fields. Defense-in-depth only - it never replaces INJ1-INJ6.
+- **INJ9 Second-order.** Data stored safely is still untrusted when it later reaches another sink (query, shell, template, email header, log, prompt).
+- **INJ10 Log injection.** CR/LF/ANSI in logged user values neutralized; structured logging.
+- **INJ11 Prototype pollution (JS).** No deep-merge/`set()` of untrusted objects without blocking `__proto__`, `constructor`, `prototype`; prefer schema-validated plain objects, `Object.create(null)`, `Map`.
+- **INJ12 Encoding confusion.** Input decoded twice (double URL-decode), mixed charsets, or validated before normalization can smuggle `../`, `<`, quotes past filters.
+
+Laravel/PHP red flags: `DB::raw("...$x")`, `->orderBy($request->sort)`, `whereRaw("col = $v")`, `Process::run("cmd $x")`, `Process::fromShellCommandline`, `shell_exec`/`exec`/`system`/`passthru`/backticks, `Blade::render($str)`, `include $var`, `simplexml_load_string(..., LIBXML_NOENT)`, `mail()` with input headers.
+JS/TS red flags: `` pool.query(`... ${x}`) ``, `$queryRawUnsafe`, `child_process.exec`, `eval`/`new Function`, `new RegExp(req.query.q)`, `_.merge(obj, req.body)`, Mongo filters straight from `req.body`.

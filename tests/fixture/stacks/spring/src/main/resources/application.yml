@@ -1,0 +1,41 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://db:5432/acme
+    username: acme
+    password: Pr0dDbPassw0rd
+  h2:
+    console:
+      settings:
+        web-allow-others: true
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+  kafka:
+    consumer:
+      properties:
+        spring.json.trusted.packages: "*"
+  mvc:
+    pathmatch:
+      use-suffix-pattern: true
+server:
+  error:
+    include-stacktrace: always
+    include-message: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    env:
+      show-values: always
+logging:
+  level:
+    org.springframework.security: DEBUG
+    com.acme: INFO
+jwt:
+  secret: ${JWT_SECRET}
+  key: k8sN2vQx7LmP4rT9wY3z

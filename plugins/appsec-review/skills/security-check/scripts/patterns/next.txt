@@ -1,0 +1,32 @@
+# stack: next
+@NEXT_CONF = (^|/)next[.]config[.](js|mjs|cjs|ts|mts)$
+@NEXT_MW = (^|/)(src/)?(middleware|proxy)[.](ts|js|mts|mjs)$
+@NEXT_ROUTE = (^|/)(src/)?app/(.*/)?route[.](ts|js|mts|mjs)$|(^|/)(src/)?pages/api/.*[.](ts|js|mts|mjs)$
+@NEXT_PAGES = (^|/)(src/)?pages/.*[.](tsx|jsx|ts|js)$
+@NEXT_ACT = (^|/)(actions?|_actions|server-actions?)[.](ts|js|mts)$|(^|/)(actions?|_actions|server-actions?)/[^/]*[.](ts|js|mts)$
+@NEXT_LIB = (^|/)(lib|libs|utils?|helpers?|services?|clients?|graphql|gql|api|shared|common)/[^/]*[.](ts|js|mts)$
+
+NEXT1 ~~ a ~~ @NEXT_ROUTE ~~ @TESTS ~~ ^export[[:space:]]+((async[[:space:]]+)?function[[:space:]]+(GET|POST|PUT|PATCH|DELETE)[[:space:]]*[(]|const[[:space:]]+(GET|POST|PUT|PATCH|DELETE)[[:space:]]*=|default[[:space:]]+(async[[:space:]]+)?function) ~~ (auth[(]|getServerSession|currentUser|getCurrentUser|getSession|getUser[(]|verifySession|requireUser|requireAuth|requireAdmin|requireSession|validateRequest|withAuth|getToken[(]|getAuth[(]|verifyToken|verifySignature|constructEvent|timingSafeEqual|checkAuth|isAuthorized|authorize[(]|supabase[.]auth|clerkClient) ~~ route handler with no auth/signature call in the file: public endpoint (middleware is not the control) (NEXT1, AC1)
+NEXT2 ~~ a ~~ @JS ~~ @TESTS ~~ ^['"]use server['"] ~~ (auth[(]|getServerSession|currentUser|getCurrentUser|getSession|getUser[(]|verifySession|requireUser|requireAuth|requireAdmin|requireSession|validateRequest|withAuth|getAuth[(]|checkAuth|isAuthorized|authorize[(]|supabase[.]auth|clerkClient) ~~ 'use server' module with no auth call: every export is a public endpoint (NEXT2, AC1, BL15)
+BL15 ~~ - ~~ @NEXT_LIB ~~ @TESTS ~~ ^[[:space:]]*['"]use server['"] ~~ - ~~ 'use server' on a shared helper module: generic fetch/GraphQL/token helpers become browser-callable proxies (BL15, NEXT2)
+BL15 ~~ - ~~ @NEXT_ACT ~~ @TESTS ~~ ^export[[:space:]]+(async[[:space:]]+)?function[[:space:]]+([a-zA-Z]*(Token|Secret|ApiKey|Credentials?|Bearer)[[:space:]]*[(]|[a-zA-Z]+[(][^)]*(url|endpoint|headers|init|query)[[:space:]]*[:?,)]) ~~ - ~~ action module exports a token getter or URL/headers-taking helper: bearer leak / open proxy (BL15, BL9, NEXT2)
+NEXT2 ~~ - ~~ @JS ~~ @TESTS ~~ [a-zA-Z]*([Aa]ction|delete|update|save|submit|remove|archive|approve|create)[a-zA-Z]*[.]bind[(][[:space:]]*null[[:space:]]*, ~~ - ~~ server action bound arg: callers can send any value - re-authorize the id inside the action (NEXT2, AC2)
+BL11 ~~ f ~~ - ~~ - ~~ (^|/)(src/)?(app|pages)/api/(test|tests|debug|dev|seed|reset|cache-all|cache|flush|purge|clear-cache|revalidate|warmup|playground|sandbox)([-_][a-z]+)*(/route|/index)?[.](ts|js|mts|mjs)$ ~~ - ~~ ops/test API route: secret required and fail-closed when unset, timing-safe, not shipped if unused (BL11, NEXT1)
+BL11 ~~ - ~~ @JS ~~ @TESTS ~~ revalidate(Path|Tag)[(][^)]*(searchParams[.]get|body[.]|params[.]|query[.]|req[.]) ~~ - ~~ cache revalidation driven by request input: secret check + allowlisted tags/paths (BL11, NEXT1)
+NEXT1 ~~ - ~~ @NEXT_MW ~~ - ~~ matcher['"]?[[:space:]]*: ~~ - ~~ middleware matcher: covers /api and actions? handlers still re-check auth (CVE-2025-29927 class) (NEXT1, AC1)
+SC1 ~~ - ~~ (^|/)package[.]json$ ~~ - ~~ "next"[[:space:]]*:[[:space:]]*"[~^]?(1[01][.]|12[.][0-2][.]|12[.]3[.][0-4]([^0-9]|$)|13[.][0-4][.]|13[.]5[.][0-8]([^0-9]|$)|14[.][01][.]|14[.]2[.]([0-9]|1[0-9]|2[0-4])([^0-9]|$)|15[.][01][.]|15[.]2[.][0-2]([^0-9]|$)) ~~ - ~~ next below the middleware-bypass fix (CVE-2025-29927): upgrade, check the lockfile (SC1, NEXT1)
+
+NEXT4 ~~ - ~~ @NEXT_PAGES ~~ @TESTS ~~ (props:[[:space:]]*[{][[:space:]]*(user|me|account|session|customer|member|profile|currentUser)[[:space:]]*[,}]|props:[[:space:]]*JSON[.]parse[(]JSON[.]stringify) ~~ - ~~ whole object into page props: serialized to __NEXT_DATA__ - pick fields (NEXT4, AC4)
+AC9 ~~ - ~~ @NEXT_CONF ~~ - ~~ productionBrowserSourceMaps['"]?[[:space:]]*:[[:space:]]*true ~~ - ~~ production source maps published (AC9, NEXT4)
+INT9 ~~ - ~~ @JS ~~ @TESTS ~~ (unstable_cache[(]|^[[:space:]]*['"]use cache(:[[:space:]]*remote)?['"]) ~~ - ~~ shared cache: user/tenant must be an argument (closure values are not in the unstable_cache key) (INT9, BL8, NEXT5)
+BL8 ~~ - ~~ @JS ~~ @TESTS ~~ dynamic[[:space:]]*=[[:space:]]*['"]force-static['"] ~~ - ~~ force-static: rendered once for everyone - no user/cookie-dependent data (BL8, NEXT5)
+
+NEXT6 ~~ - ~~ @NEXT_CONF ~~ - ~~ (hostname['"]?[[:space:]]*:[[:space:]]*['"][*]{1,2}['"]|domains['"]?[[:space:]]*:[[:space:]]*[[][^]]*['"][*]) ~~ - ~~ image optimizer allows any host: /_next/image becomes SSRF/open proxy - exact hostnames (NEXT6, RF1)
+NEXT6 ~~ w3 ~~ @NEXT_CONF ~~ - ~~ dangerouslyAllowSVG['"]?[[:space:]]*:[[:space:]]*true ~~ contentDispositionType ~~ SVG through image optimizer: contentDispositionType attachment + CSP sandbox (NEXT6, XSS6)
+NEXT6 ~~ - ~~ @JS ~~ @TESTS ~~ (destination['"]?[[:space:]]*:[[:space:]]*['"`]https?://:[a-zA-Z]|NextResponse[.]rewrite[(][^;]*(searchParams|headers[.]get|[.]get[(])) ~~ - ~~ rewrite target from request: server-side proxy/SSRF (NEXT6, RF1)
+NEXT3 ~~ - ~~ @NEXT_CONF ~~ - ~~ allowedOrigins['"]?[[:space:]]*:[[:space:]]*[[][^]]*['"][*] ~~ - ~~ server action origin allowlist with wildcard: cross-site action calls (NEXT3, RF3)
+
+BL1 ~~ - ~~ @JS ~~ @TESTS ~~ trigger[[:space:]]*===?[[:space:]]*['"]update['"] ~~ - ~~ session update from useSession().update(): client data - never copy role/tenant/plan (BL1, NEXT8)
+BL1 ~~ - ~~ @JS ~~ @TESTS ~~ (token[.](role|roles|isAdmin|is_admin|admin|tenantId|tenant_id|orgId|org_id|plan|permissions|groups)[[:space:]]*=[[:space:]]*(profile|session|account|newSession)[.?]|[.][.][.]token[^;]*[.][.][.][[:space:]]*session) ~~ - ~~ JWT claims from OAuth profile or client session: load role/tenant from DB (BL1, NEXT8)
+BL5 ~~ - ~~ @JS ~~ @TESTS ~~ allowDangerousEmailAccountLinking['"]?[[:space:]]*:[[:space:]]*true ~~ - ~~ account linking by email: only providers that verify email (BL5, NEXT8)
+AC1 ~~ - ~~ @JS ~~ @TESTS ~~ (draftMode[(][)][)]?[.]enable[(]|res[.]set(PreviewData|DraftMode)[(]) ~~ - ~~ draft/preview mode enabled: timing-safe secret check + relative redirect (AC1, NEXT9)

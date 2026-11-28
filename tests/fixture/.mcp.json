@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "github": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"] },
+    "pinned": { "command": "npx", "args": ["-y", "@acme/mcp-server@1.2.3"] },
+    "remote": { "type": "http", "url": "http://mcp.example.com/mcp" },
+    "local": { "type": "http", "url": "http://localhost:3845/mcp" }
+  }
+}

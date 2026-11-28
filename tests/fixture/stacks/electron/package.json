@@ -1,0 +1,17 @@
+{
+  "name": "invoice-desktop",
+  "version": "2.4.0",
+  "main": "main.js",
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "@electron-forge/plugin-fuses": "^7.6.0",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.example.invoice",
+    "win": { "verifyUpdateCodeSignature": false, "publisherName": "Example Sp. z o.o." }
+  }
+}

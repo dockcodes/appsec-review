@@ -1,0 +1,12 @@
+<form [formGroup]="form">
+  <input type="hidden" formControlName="tenantId">
+  <input type="hidden" formControlName="pageSize">
+  <mat-select formControlName="role">
+    <mat-option value="viewer">Viewer</mat-option>
+    <mat-option value="admin">Admin</mat-option>
+  </mat-select>
+</form>
+<div [innerHTML]="page.body | safeHtml"></div>
+<div [innerHTML]="page.summary"></div>
+<button *ngIf="user.role === 'admin'" (click)="purge()">Purge</button>
+<p *ngIf="loaded">Ready</p>

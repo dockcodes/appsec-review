@@ -1,0 +1,36 @@
+AppSec Review
+Copyright (c) 2026 DOCK
+
+Attribution
+-----------
+The checklists in plugins/appsec-review/skills/security-check/ are original agent-oriented
+rewrites whose structure, category names and coverage map are adapted from:
+
+- OWASP Top 10 (editions 2003, 2004, 2007, 2010, 2013, 2017, 2021, 2025)
+  https://owasp.org/www-project-top-ten/
+- OWASP API Security Top 10 (2019, 2023)
+  https://owasp.org/www-project-api-security/
+- OWASP Top 10 for LLM Applications (2025)
+  https://genai.owasp.org/llm-top-10/
+- OWASP Top 10 for Agentic Applications (2026)
+  https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/
+
+- OWASP Application Security Verification Standard (ASVS), Web Security Testing Guide
+  (WSTG, incl. Business Logic Testing), Mobile Application Security Verification Standard
+  (MASVS) and Mobile Top 10, and the OWASP Cheat Sheet Series
+  https://owasp.org/www-project-application-security-verification-standard/
+  https://owasp.org/www-project-web-security-testing-guide/
+  https://mas.owasp.org/
+  https://cheatsheetseries.owasp.org/
+
+© OWASP Foundation and contributors, licensed under CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/).
+Changes: categories merged and deduplicated across editions, rewritten as imperative
+checks with identifiers, stack-specific checklists and red flags, business-logic abuse cases
+and a coverage map; scanner and verification tools added.
+
+Trademark
+---------
+OWASP® is a registered trademark of the OWASP Foundation, Inc. This project is an
+independent work. It is not affiliated with, endorsed by or sponsored by the OWASP
+Foundation. "OWASP" is used only to identify the publications the checklists refer to.

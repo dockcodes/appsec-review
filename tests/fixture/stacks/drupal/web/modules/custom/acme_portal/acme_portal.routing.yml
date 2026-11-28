@@ -1,0 +1,14 @@
+acme_portal.invoice_list:
+  path: '/portal/invoices'
+  defaults:
+    _controller: '\Drupal\acme_portal\Controller\InvoiceController::list'
+  requirements:
+    _access: 'TRUE'
+
+acme_portal.invoice_view:
+  path: '/portal/invoices/{node}'
+  defaults:
+    _controller: '\Drupal\acme_portal\Controller\InvoiceController::view'
+  requirements:
+    _custom_access: '\Drupal\acme_portal\Access\InvoiceAccess::access'
+    _permission: 'access acme portal'

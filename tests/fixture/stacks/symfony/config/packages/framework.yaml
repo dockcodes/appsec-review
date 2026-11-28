@@ -1,0 +1,7 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+    csrf_protection: false
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    form:
+        csrf_protection:
+            enabled: true

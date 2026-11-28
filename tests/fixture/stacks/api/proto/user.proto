@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package shop.user.v1;
+
+service UserService {
+  rpc GetUser(GetUserRequest) returns (User);
+  rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
+}
+
+message GetUserRequest {
+  string id = 1;
+}

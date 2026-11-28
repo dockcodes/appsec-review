@@ -1,0 +1,27 @@
+# stack: prestashop
+
+@PS_ADMIN = (^|/)controllers/admin/
+@PS_DEFINES = (^|/)config/defines(_custom)?[.]inc[.]php$
+
+PS1 ~~ a ~~ @PHP ~~ @TESTS ~~ extends[[:space:]]+ModuleFrontController ~~ (isLogged[(]|[$]auth[[:space:]]*=[[:space:]]*true|context->customer->id[^_a-z]) ~~ front controller with no login or customer-ownership check in the file: public by default (PS1)
+PS1 ~~ - ~~ @PHP ~~ @TESTS ~~ function[[:space:]]+displayAjax[A-Za-z0-9_]*[[:space:]]*[(] ~~ - ~~ AJAX action reachable via ?ajax=1&action=...: login + ownership check inside (PS1)
+PS1 ~~ a ~~ @PHP ~~ @TESTS ~~ (require|include)(_once)?[^;]*config/config[.]inc[.]php ~~ (getAdminToken|Tools::encrypt|Tools::hash|hash_equals|isLogged[(]|new[[:space:]]+Employee|_COOKIE_KEY_) ~~ standalone PHP entry point (bootstraps config.inc.php) with no token/login check: public URL - use a ModuleFrontController (PS1)
+AC2 ~~ w3 ~~ @PHP ~~ @TESTS+@PS_ADMIN ~~ new[[:space:]]+(Order|Address|Cart|Customer|CustomerThread|OrderSlip|OrderReturn|OrderInvoice)[[:space:]]*[(][[:space:]]*([(]int[)][[:space:]]*)?Tools::getValue ~~ (->id_customer[[:space:]]*[!=]=|customer->id[^_a-z]|secure_key) ~~ object loaded by id from request without owner check nearby: compare id_customer with context customer (AC2)
+PS3 ~~ - ~~ @PHP ~~ @TESTS ~~ (new[[:space:]]+WebserviceKey[[:space:]]*[(]|['"]PS_WEBSERVICE['"][[:space:]]*,[[:space:]]*(1|true)) ~~ - ~~ webservice enabled/key created by module: minimal resources+methods, random key, HTTPS only (PS3)
+
+INJ1 ~~ - ~~ @PHP ~~ @TESTS ~~ (Db::getInstance[(][^)]*[)]->(execute|executeS|getValue|getRow|query|delete|update)|[$](db|this->db)->(execute|executeS|getValue|getRow)|->(where|orderBy|groupBy|having|leftJoin|innerJoin)[(])[^;]*("[^"]*[$][a-zA-Z_{]|['"][[:space:]]*[.][[:space:]]*[$]) ~~ (pSQL[(]|bqSQL[(]|[(]int[)]|[(]float[)]|intval[(]|->quote[(]|quoteName[(]) ~~ SQL built with a variable and no pSQL/(int)/bqSQL: cast or escape every value, allowlist identifiers (INJ1)
+INJ1 ~~ i ~~ @PHP ~~ @TESTS ~~ (select|update|delete|insert|where|[^a-z_]and|[^a-z_]or|[^a-z_]set|values|order[[:space:]]+by|limit|[^a-z_]in)[^;]*['"][[:space:]]*[.][[:space:]]*tools::get(value|allvalues)[[:space:]]*[(] ~~ - ~~ Tools::getValue concatenated into SQL: (int)/pSQL() inside quotes, allowlist identifiers (INJ1)
+PS4 ~~ i ~~ @PHP ~~ @TESTS ~~ (=|<|>|[^a-z_]in[[:space:]]*[(]|[^a-z_]limit|[^a-z_]offset|[^a-z_]by)[[:space:]]*['"][[:space:]]*[.][[:space:]]*psql[[:space:]]*[(] ~~ - ~~ pSQL() outside SQL quotes (number, IN, ORDER BY): still injectable - (int) or bqSQL + allowlist (PS4)
+
+XSS1 ~~ - ~~ @SMARTY ~~ - ~~ [{][$][^}]*nofilter[[:space:]]*[}] ~~ - ~~ Smarty output with escaping disabled (nofilter): only HTML the module built (XSS1)
+XSS2 ~~ - ~~ @SMARTY ~~ - ~~ [{][$]smarty[.](get|post|request|cookies|server)[.] ~~ [|][[:space:]]*escape ~~ request value echoed from $smarty.get/post/server: reflected XSS - |escape:'html':'UTF-8' (XSS2)
+PS5 ~~ d ~~ @SMARTY ~~ - ~~ [{][$][a-zA-Z_][a-zA-Z0-9_.$>[-]*[}] ~~ - ~~ Smarty variable without |escape: auto-escaped only in 1.7+ front office - |escape:'html':'UTF-8' for 1.6/back office (PS5)
+
+PS6 ~~ - ~~ @PHP ~~ @TESTS+@PS_ADMIN ~~ (Tools::getValue[(][[:space:]]*|[$]_(POST|GET|REQUEST)[[][[:space:]]*)['"](id_default_group|groupBox|id_group|id_profile|id_risk|outstanding_allow_amount|max_payment_days|is_guest|id_shop_group|reduction|reduction_percent|specific_price|price)['"] ~~ - ~~ group/profile/price field from request: server-side default, never from the customer (PS6, BL1)
+AC4 ~~ - ~~ @PHP ~~ @TESTS ~~ (->hydrate[[:space:]]*[(][^;]*(Tools::getAllValues|[$]_(POST|REQUEST))|(^|[^a-zA-Z_>])copyFromPost[[:space:]]*[(]|->(add|update)[[:space:]]*[(][[:space:]]*Tools::getAllValues) ~~ - ~~ object filled from the whole request: allowlist fields (id_default_group, active, id_profile) (AC4, PS6)
+PS7 ~~ - ~~ @PHP ~~ @TESTS ~~ Configuration::(updateValue|updateGlobalValue|set|deleteByName)[[:space:]]*[(][[:space:]]*(pSQL[(][[:space:]]*)?(Tools::getValue|[$]_(POST|GET|REQUEST)) ~~ - ~~ configuration KEY from request: arbitrary shop setting write - allowlist keys (PS7)
+INT1 ~~ - ~~ @PHP ~~ @TESTS ~~ Tools::unSerialize[[:space:]]*[(] ~~ - ~~ Tools::unSerialize object filter is bypassable: json_decode for cookie/request/DB data users write (INT1)
+
+PS8 ~~ w5 ~~ @PHP ~~ @TESTS ~~ (^|[^a-zA-Z0-9_])move_uploaded_file[[:space:]]*[(] ~~ (validateUpload|isRealImage|isCorrectImageFileExt) ~~ upload moved without ImageManager checks nearby: extension allowlist, random name, outside web-served module dir (PS8)
+CFG1 ~~ - ~~ @PS_DEFINES ~~ - ~~ define[[:space:]]*[(][[:space:]]*['"]_PS_MODE_DEV_['"][[:space:]]*,[[:space:]]*true ~~ - ~~ PrestaShop dev mode on: errors and debug output shown (CFG1)
+CRY6 ~~ m ~~ @PHP ~~ @TESTS+@EXAMPLES ~~ (define[[:space:]]*[(][[:space:]]*['"](_COOKIE_KEY_|_COOKIE_IV_|_RIJNDAEL_KEY_|_RIJNDAEL_IV_|_NEW_COOKIE_KEY_|_DB_PASSWD_)['"][[:space:]]*,[[:space:]]*['"][^'"]{6,}|['"](cookie_key|cookie_iv|new_cookie_key|database_password)['"][[:space:]]*=>[[:space:]]*['"][^'"]{6,}) ~~ - ~~ shop secret in code (cookie key/DB password): keep settings.inc.php/parameters.php out of VCS, rotate (CRY6)

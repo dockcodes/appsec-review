@@ -1,0 +1,17 @@
+{
+  "description": "appsec-review: before git commit/push and PR/MR creation, require a security check of the exact current diff with no unresolved Critical/High findings (APPSEC_REVIEW_GATE=off disables).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/gate.sh\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

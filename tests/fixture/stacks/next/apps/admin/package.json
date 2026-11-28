@@ -1,0 +1,8 @@
+{
+  "name": "billing-admin",
+  "private": true,
+  "dependencies": {
+    "next": "15.2.4",
+    "react": "19.0.0"
+  }
+}

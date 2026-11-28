@@ -1,0 +1,29 @@
+# stack: magento
+
+@MAG_ADMINCTL = (^|/)Controller/Adminhtml/.*[.]php$
+@MAG_WEBAPI = (^|/)etc/webapi[.]xml$
+@MAG_ENV = (^|/)app/etc/(env|config)[.]php$
+
+MAG1 ~~ - ~~ @PHP ~~ @TESTS ~~ (ADMIN_RESOURCE[[:space:]]*=[[:space:]]*['"]Magento_Backend::admin['"]|function[[:space:]]+_isAllowed[[:space:]]*[(][^)]*[)][^}]*return[[:space:]]+true) ~~ - ~~ admin action open to every admin role: own ACL resource in etc/acl.xml (MAG1)
+MAG1 ~~ a ~~ @MAG_ADMINCTL ~~ @TESTS ~~ class[[:space:]]+[A-Za-z0-9_]+[[:space:]]+extends[[:space:]]+([^[:space:]]*[^a-zA-Z0-9_])?Action([[:space:]]|[{]|$) ~~ (ADMIN_RESOURCE|_isAllowed) ~~ admin controller without ADMIN_RESOURCE/_isAllowed: inherits Magento_Backend::admin - every admin role allowed (MAG1)
+MAG1 ~~ - ~~ @PHP ~~ @TESTS ~~ implements[^{]*CsrfAwareActionInterface ~~ - ~~ controller customizes CSRF validation: validateForCsrf() true only for signed callbacks (MAG1, RF3)
+MAG2 ~~ - ~~ @MAG_WEBAPI ~~ - ~~ <resource[[:space:]]+ref=['"]anonymous['"] ~~ - ~~ web API method open to guests: only public catalog/guest-cart operations (MAG2)
+MAG2 ~~ w3 ~~ @MAG_WEBAPI ~~ - ~~ <resource[[:space:]]+ref=['"]self['"] ~~ %customer_id% ~~ self route without forced %customer_id%: customer id must come from the token, not the request (MAG2)
+MAG2 ~~ a ~~ @PHP ~~ @TESTS ~~ implements[^{]*ResolverInterface ~~ (getUserId[(]|getIsCustomer[(]|GraphQlAuthorizationException) ~~ GraphQL resolver with no customer/user check in the file: schema has no ACL - check $context and ownership (MAG2)
+
+INJ1 ~~ - ~~ @PHP ~~ @TESTS ~~ (->query|->fetchAll|->fetchRow|->fetchOne|->fetchCol|->fetchPairs|->fetchAssoc|->rawQuery|->rawFetchRow|->where|->orWhere|->order|->having|->joinLeft|->joinInner|->columns)[[:space:]]*[(][[:space:]]*("[^"]*[$][a-zA-Z_{]|['"][^'"]*['"][[:space:]]*[.][[:space:]]*[$]) ~~ (quoteInto[(]|->quote[(]|quoteIdentifier[(]|[(]int[)]|intval[(]) ~~ SQL built with a variable: select()->where('x = ?', $v), bind arrays, allowlist identifiers (INJ1)
+INJ1 ~~ - ~~ @PHP ~~ @TESTS ~~ (addFieldToFilter|addAttributeToFilter|setOrder|addOrder|addAttributeToSort|addAttributeToSelect)[[:space:]]*[(][[:space:]]*([$]this->(_)?request->|[$]this->getRequest[(][)]->|[$]request->|[$]params[[]|[$]_(GET|POST|REQUEST)) ~~ - ~~ field/sort name from request: allowlist (identifier injection, CVE-2019-7139 class) (INJ1)
+
+XSS1 ~~ i ~~ [.]phtml$ ~~ - ~~ (<[?]=|echo)[[:space:]]+[$][a-z_] ~~ (escape(html|htmlattr|url|js|css|quote|xssinurl)[(]|getchildhtml[(]|tohtml[(]|getblockhtml[(]|getchildchildhtml[(]|[(]int[)]|[(]float[)]) ~~ .phtml output without $escaper: escapeHtml/escapeHtmlAttr/escapeUrl/escapeJs; /* @noEscape */ only for generated HTML (XSS1)
+XSS1 ~~ ci ~~ (^|/)web/template/.*[.]html$ ~~ - ~~ (data-bind=['"]([^'"]*[^a-z_'"])?html:|ko[[:space:]]+html:) ~~ - ~~ Knockout html binding = innerHTML: text binding or sanitized value (XSS1)
+XSS10 ~~ - ~~ (^|/)view/[a-z]+/email/.*[.]html$ ~~ - ~~ [{][{]var[[:space:]][^}]*[|][[:space:]]*raw ~~ - ~~ raw variable in email template: only trusted HTML, never customer-supplied fields (XSS10)
+
+MAG5 ~~ - ~~ @PHP ~~ @TESTS ~~ (setGroupId|setWebsiteId|setStoreId|setIsActive|setRoleId|setCustomPrice|setOriginalCustomPrice|setDisableAutoGroupChange|setData[[:space:]]*[(][[:space:]]*['"](group_id|website_id|is_active|role_id|custom_price|original_custom_price|disable_auto_group_change)['"])[^;]*(getParam|getPost|getPostValue|getContent|[$]_(POST|GET|REQUEST)|[$]data[[]|[$]params[[]|[$]input[[]|[$]args[[]) ~~ - ~~ group/role/price/status field from request: set server-side (customer group = price tier) (MAG5, BL1)
+AC4 ~~ - ~~ @PHP ~~ @TESTS ~~ (->addData|->setData|populateWithArray|->setCustomerData)[[:space:]]*[(][^;]*(getPostValue[(][[:space:]]*[)]|getParams[(][[:space:]]*[)]|getPost[(][[:space:]]*[)]|getBodyParams[(]|[$]_(POST|REQUEST)) ~~ - ~~ entity filled from the whole request: allowlist fields (group_id, website_id, is_active) (AC4, MAG5)
+INT1 ~~ - ~~ @PHP ~~ @TESTS ~~ Serialize.Serializer.Serialize([^a-zA-Z_]|$) ~~ - ~~ native PHP serializer injected: Serializer\Json for anything a client or lower role can write (INT1)
+
+MAG7 ~~ i ~~ @PHP ~~ @TESTS ~~ (setallowedextensions[[:space:]]*[(][^)]*['"](php[0-9s]?|phtml|phar|svgz?|html?|js|htaccess|shtml|xml)['"]|(^|[^a-z0-9_])move_uploaded_file[[:space:]]*[(]) ~~ - ~~ executable/scriptable upload type or raw move_uploaded_file: Uploader with image-only allowlist, rename, dispersion (MAG7)
+MAG7 ~~ d ~~ @PHP ~~ @TESTS ~~ getDirectoryWrite[[:space:]]*[(][[:space:]]*(DirectoryList::)?(MEDIA|PUB|['"]media['"]|['"]pub['"]) ~~ - ~~ writing into web-served pub/media: random names, extension allowlist, no executable types (MAG7, FILE2)
+CFG1 ~~ - ~~ @MAG_ENV ~~ - ~~ ['"]MAGE_MODE['"][[:space:]]*=>[[:space:]]*['"](developer|default)['"] ~~ - ~~ Magento not in production mode: stack traces and dev tooling exposed (CFG1)
+MAG8 ~~ - ~~ @MAG_ENV ~~ - ~~ ['"]frontName['"][[:space:]]*=>[[:space:]]*['"](admin|backend|adminhtml)['"] ~~ - ~~ default admin URL: custom backend frontName, 2FA, IP restriction (MAG8)
+CRY6 ~~ f ~~ - ~~ - ~~ (^|/)app/etc/env[.]php$ ~~ - ~~ env.php (crypt key, DB credentials) in repo: remove from VCS, rotate crypt key (CRY6)

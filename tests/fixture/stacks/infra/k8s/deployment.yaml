@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop
+spec:
+  template:
+    spec:
+      hostNetwork: true
+      hostPID: false
+      automountServiceAccountToken: false
+      containers:
+        - name: app
+          image: registry.example.com/shop/app:1.4.2
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: true
+            capabilities:
+              add: ["NET_ADMIN"]
+              drop:
+                - ALL
+          volumeMounts:
+            - name: host
+              mountPath: /host
+        - name: worker
+          image: registry.example.com/shop/worker:1.4.2
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              add:
+                - SYS_PTRACE
+              drop: ["ALL"]
+      volumes:
+        - name: host
+          hostPath:
+            path: /

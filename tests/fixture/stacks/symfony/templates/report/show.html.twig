@@ -1,0 +1,5 @@
+{% autoescape false %}
+  <h1>{{ report.title }}</h1>
+{% endautoescape %}
+{{ include(template_from_string(report.footer)) }}
+<p>{{ report.summary }}</p>

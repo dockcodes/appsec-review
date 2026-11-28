@@ -1,0 +1,25 @@
+- id: appsec-review
+  name: appsec-review red-flag scan (changes being committed)
+  description: OWASP-mapped red-flag scan of the staged changes; fails when leads remain after inline suppressions, accepted risks and the baseline.
+  entry: plugins/appsec-review/skills/security-check/scripts/scan.sh diff HEAD --strict
+  language: script
+  pass_filenames: false
+  always_run: true
+  require_serial: true
+  stages: [pre-commit]
+- id: appsec-review-push
+  name: appsec-review red-flag scan (branch vs default branch)
+  description: Scans everything the branch changes before it is pushed.
+  entry: plugins/appsec-review/skills/security-check/scripts/scan.sh diff --strict
+  language: script
+  pass_filenames: false
+  always_run: true
+  require_serial: true
+  stages: [pre-push]
+- id: appsec-review-audit
+  name: appsec-review full repository scan (manual)
+  entry: plugins/appsec-review/skills/security-check/scripts/scan.sh all
+  language: script
+  pass_filenames: false
+  always_run: true
+  stages: [manual]

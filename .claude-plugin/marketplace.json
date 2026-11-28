@@ -1,0 +1,22 @@
+{
+  "name": "dock-tools",
+  "owner": {
+    "name": "DOCK"
+  },
+  "description": "Plugins for AI coding agents by DOCK.",
+  "plugins": [
+    {
+      "name": "appsec-review",
+      "source": "./plugins/appsec-review",
+      "description": "Security review for AI coding agents: OWASP Top 10 (2003-2025), API, LLM and Agentic Top 10, business-logic abuse, stack-aware checks for 30+ stacks, scanner, commit/PR gate, authz matrix, posture check, reviewer subagent.",
+      "category": "security",
+      "tags": [
+        "security",
+        "owasp",
+        "code-review",
+        "authorization",
+        "appsec"
+      ]
+    }
+  ]
+}

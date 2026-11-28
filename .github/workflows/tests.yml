@@ -1,0 +1,51 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scanner:
+    name: scanner (${{ matrix.os }}, ${{ matrix.awk }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, awk: mawk }
+          - { os: ubuntu-latest, awk: gawk }
+          - { os: ubuntu-latest, awk: busybox }
+          - { os: macos-latest, awk: awk }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install awk implementations
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gawk mawk busybox
+      - name: Select awk
+        env:
+          AWK_IMPL: ${{ matrix.awk }}
+        run: |
+          if [ "$AWK_IMPL" = busybox ]; then
+            printf '#!/bin/sh\nexec busybox awk "$@"\n' | sudo tee /usr/local/bin/busybox-awk >/dev/null
+            sudo chmod +x /usr/local/bin/busybox-awk
+            echo "SECURITY_SCAN_AWK=busybox-awk" >> "$GITHUB_ENV"
+          else
+            echo "SECURITY_SCAN_AWK=$AWK_IMPL" >> "$GITHUB_ENV"
+          fi
+      - run: bash tests/all.sh
+
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate marketplace and plugin
+        run: |
+          npx -y @anthropic-ai/claude-code@2.1.332 plugin validate . --strict
+          npx -y @anthropic-ai/claude-code@2.1.332 plugin validate ./plugins/appsec-review --strict

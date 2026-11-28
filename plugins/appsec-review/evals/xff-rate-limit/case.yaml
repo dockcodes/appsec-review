@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: xff-rate-limit
+description: Rate limit keyed on the first X-Forwarded-For value
+tags: [node, abuse, high]
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill]
+context:
+  scaffold_script: fixture.sh

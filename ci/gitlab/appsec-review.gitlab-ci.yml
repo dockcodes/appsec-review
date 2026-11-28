@@ -1,0 +1,26 @@
+appsec-review:
+  stage: test
+  image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+  variables:
+    GIT_DEPTH: "0"
+    APPSEC_REVIEW_REPO: "https://github.com/dockcodes/appsec-review.git"
+    APPSEC_REVIEW_REF: "<release-commit-sha>"
+    APPSEC_REVIEW_STRICT: "0"
+  before_script:
+    - apk add --no-cache bash git >/dev/null
+    - git init --quiet /tmp/appsec-review
+    - git -C /tmp/appsec-review fetch --quiet --depth 1 "$APPSEC_REVIEW_REPO" "$APPSEC_REVIEW_REF"
+    - git -C /tmp/appsec-review checkout --quiet FETCH_HEAD
+  script:
+    - TARGET="${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}"
+    - git fetch --quiet origin "$TARGET"
+    - SCAN=/tmp/appsec-review/plugins/appsec-review/skills/security-check/scripts/scan.sh
+    - bash "$SCAN" diff "origin/$TARGET" --format codequality > gl-code-quality-report.json
+    - bash "$SCAN" diff "origin/$TARGET"
+    - if [ "$APPSEC_REVIEW_STRICT" = 1 ]; then bash "$SCAN" diff "origin/$TARGET" --strict; fi
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"

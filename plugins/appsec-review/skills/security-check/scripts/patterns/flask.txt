@@ -1,0 +1,13 @@
+# stack: flask
+@FLK_ENV = (^|/)[.](flaskenv|env)$
+
+INJ4 ~~ - ~~ @PY ~~ @TESTS ~~ render_template_string[(] ~~ render_template_string[(][[:space:]]*("[^"]*"|'[^']*')[[:space:]]*[,)] ~~ template source not a constant: SSTI/RCE - render_template with context variables (INJ4)
+AC4 ~~ - ~~ @PY ~~ @TESTS ~~ [.]populate_obj[(] ~~ - ~~ populate_obj copies every form field onto the model: form must not carry role/is_admin/tenant (AC4, BL1)
+CRY1 ~~ i ~~ @PY ~~ @TESTS ~~ (^|[^a-z_.])session[[][[:space:]]*['"][a-z_]*(password|passwd|secret|api_?key|access_?token|refresh_?token|totp|card|ssn|iban)[a-z_]*['"][[:space:]]*[]][[:space:]]*=[^=] ~~ - ~~ secret in Flask session: cookie is signed, not encrypted - client reads it (CRY1)
+BL6 ~~ - ~~ @PY ~~ @TESTS ~~ (login_user[(][^)]*remember[[:space:]]*=[[:space:]]*[^F)[:space:]]|session_protection[[:space:]]*=[[:space:]]*(None|['"]basic['"])|REMEMBER_COOKIE_DURATION) ~~ - ~~ remember-me cookie: restores login without 2FA for its lifetime - bounded, revocable (alternative id), same factors (BL6, AUTH7)
+RF3 ~~ - ~~ @PY+@CONF ~~ @TESTS ~~ (WTF_CSRF_ENABLED['"]?[]]?[[:space:]]*[=:][[:space:]]*False|WTF_CSRF_CHECK_DEFAULT['"]?[]]?[[:space:]]*[=:][[:space:]]*False|@csrf[.]exempt|csrf[.]exempt[(]) ~~ - ~~ CSRF protection off/exempted: only signed webhooks or token-only APIs (RF3)
+RF3 ~~ a ~~ @PY ~~ @TESTS ~~ (^|[^a-zA-Z0-9_])Flask[(][[:space:]]*__name__ ~~ (CSRFProtect|csrf[.]init_app|SeaSurf) ~~ Flask app without CSRFProtect in file: cookie-authenticated POSTs need CSRF (RF3)
+CFG1 ~~ - ~~ @PY+@CONF+@FLK_ENV ~~ @TESTS ~~ ([.]run[(][^)]*debug[[:space:]]*=[[:space:]]*True|FLASK_DEBUG['"]?[[:space:]]*[=:][[:space:]]*['"]?(1|true|True)|app[.]debug[[:space:]]*=[[:space:]]*True|use_debugger[[:space:]]*=[[:space:]]*True|DebuggedApplication[(]) ~~ - ~~ Werkzeug debugger: interactive console = RCE when reachable - never in production (CFG1)
+FILE3 ~~ - ~~ @PY ~~ @TESTS ~~ send_file[(][[:space:]]*(os[.]path[.]join[(]|f['"]|[a-zA-Z_.]+[[:space:]]*[+]|[a-zA-Z_]*(path|name|file)[a-zA-Z_]*[[:space:]]*[,)]) ~~ - ~~ send_file with a built path: send_from_directory/safe_join, never a user path (FILE3)
+CFG3 ~~ - ~~ @PY ~~ @TESTS ~~ CORS[(][[:space:]]*app[[:space:]]*([)]|,[^)]*supports_credentials[[:space:]]*=[[:space:]]*True) ~~ origins[[:space:]]*=[[:space:]]*[[(]?[[:space:]]*r?['"]https?:// ~~ Flask-CORS default origins "*" (with credentials: any origin reflected) - explicit origins list (CFG3)
+CFG8 ~~ - ~~ @PY ~~ @TESTS ~~ ProxyFix[(] ~~ - ~~ ProxyFix: x_for/x_proto/x_host = real proxy hops, else spoofed IP/scheme/host (CFG8, BL7)

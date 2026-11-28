@@ -1,0 +1,14 @@
+openapi: 3.1.0
+info:
+  title: Shop API
+  version: 2.0.0
+security:
+  - bearerAuth: []
+paths:
+  /v2/orders:
+    get:
+      security:
+        - bearerAuth: []
+  /v2/status:
+    get:
+      security: []

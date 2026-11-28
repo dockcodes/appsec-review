@@ -1,0 +1,22 @@
+type Query {
+  me: User
+  order(id: ID!): Order
+}
+
+type User {
+  id: ID!
+  email: String!
+  role: Role!
+}
+
+input UpdateProfileInput {
+  name: String
+  avatarUrl: String
+  role: Role
+  tenantId: ID
+}
+
+type Mutation {
+  updateProfile(input: UpdateProfileInput!): User!
+  setPlan(userId: ID!, plan: Plan!): User!
+}

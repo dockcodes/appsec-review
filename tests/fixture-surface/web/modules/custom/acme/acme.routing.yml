@@ -1,0 +1,12 @@
+acme.report:
+  path: '/acme/report/{node}'
+  defaults:
+    _controller: '\Drupal\acme\Controller\ReportController::view'
+  requirements:
+    _permission: 'access acme reports'
+
+acme.public_feed:
+  path: '/acme/feed'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
