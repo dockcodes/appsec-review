@@ -86,7 +86,7 @@ function cwe(id,   n, k, cw, kv) {
 }
 function sev(id) { return highid(id) ? "7.5" : "5.0" }
 function prec(id) { return highid(id) ? "high" : "medium" }
-function md(s) { gsub(/[|]/, "\\|", s); gsub(/`/, "'", s); return s }
+function md(s,   o, k) { gsub(/`/, "'", s); o = ""; while ((k = index(s, "|")) > 0) { o = o substr(s, 1, k - 1) "\\|"; s = substr(s, k + 1) } return o s }
 BEGIN {
   FS = "\t"
   for (i = 1; i < 256; i++) ord[sprintf("%c", i)] = i

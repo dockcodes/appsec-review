@@ -42,7 +42,7 @@ authz() { (cd "$work" && bash "$scripts/authz.sh" "$@" 2>&1); }
 if command -v python3 > /dev/null 2>&1; then
   python3 -I "$here/fixture-authz/server.py" > "$work/port" 2> "$work/server.err" &
   pid=$!
-  for _ in $(seq 1 50); do [ -s "$work/port" ] && break; sleep 0.1; done
+  for _ in $(seq 1 300); do [ -s "$work/port" ] && break; sleep 0.1; done
   port=$(head -1 "$work/port")
   if [ -z "$port" ]; then fail "(b) test server did not start: $(head -3 "$work/server.err")"
   else
@@ -88,6 +88,7 @@ out=$(AUTHZ_ALLOWED_HOSTS="qa.example.com,staging.example.com" authz run --base 
 authz postman --matrix "$work/m.tsv" > "$work/c.json" || fail "(d) postman exit code"
 if command -v python3 > /dev/null 2>&1; then
   python3 -I -m json.tool < "$work/c.json" > /dev/null || fail "(d) postman output is not valid JSON"
+  grep -qF ':\\\\s*true' "$work/c.json" || fail "(d) [[:space:]] in an assert must become \\s in the Postman test"
 else
   awk 'BEGIN { RS = "\001" } { n = length($0); for (i = 1; i <= n; i++) { c = substr($0, i, 1)
         if (s) { if (c == "\\") i++; else if (c == "\"") s = 0; continue }

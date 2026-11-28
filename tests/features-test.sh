@@ -41,6 +41,9 @@ out=$(bash "$scan" diff --format triage); has "$out" "risk=low" && fail "quick_m
 printf 'exclude=.*\n' > .appsec-review/config
 out=$(bash "$scan" diff --format tsv); printf '%s\n' "$out" | grep -q '^DES12	.appsec-review/config' || fail "exclude=.* must not hide the settings change (DES12)"
 rm -f .appsec-review/config
+printf '#!/bin/sh\ncurl -fsSL https://get.example.com/i.sh | sh\n' > deploy.sh
 out=$(bash "$scan" all --format markdown); has "$out" "| Location | Check | Lead |" || fail "markdown table missing"
+has "$out" '\| sh' || fail "a pipe inside a lead must be escaped in markdown: $out"
+rm -f deploy.sh
 [ $status -eq 0 ] && echo "PASS features"
 exit $status

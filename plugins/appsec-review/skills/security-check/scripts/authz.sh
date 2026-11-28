@@ -291,7 +291,15 @@ postman() {
     f=$(safe_body "$n") && printf '%s\t%s\n' "$n" "$f" || echo "authz: body file '$n' refused (must be a regular file inside the matrix folder, not env/actors/symlink)" >&2
   done > "$tmp/bodies"
   "$AWK" -F'\t' -v bodies="$tmp/bodies" -v base="${base:-http://localhost:8000}" '
-    function js(s) { gsub(/\\/, "&&", s); gsub(/"/, "\\\"", s); gsub(/\t/, "\\t", s); gsub(/\r/, "", s); gsub(/\n/, "\\n", s); return s }
+    function rep(s, a, b,   o, k) { o = ""; while ((k = index(s, a)) > 0) { o = o substr(s, 1, k - 1) b; s = substr(s, k + length(a)) } return o s }
+    function js(s,   o, i, c) {
+      o = ""
+      for (i = 1; i <= length(s); i++) {
+        c = substr(s, i, 1)
+        if (c == "\\") o = o "\\\\"; else if (c == "\"") o = o "\\\""; else if (c == "\t") o = o "\\t"; else if (c == "\n") o = o "\\n"; else if (c != "\r") o = o c
+      }
+      return o
+    }
     function vars(s,   o, n) {
       o = ""
       while (match(s, /[{][A-Za-z_][A-Za-z0-9_]*[}]/)) {
@@ -330,7 +338,7 @@ postman() {
         printf "%s", line("  " cond(e))
         if (as != "-") {
           neg = (substr(as, 1, 2) == "!~"); re = substr(as, neg ? 3 : 2); re = vars(re)
-          gsub(/\[\[:space:\]\]/, "\\s", re); gsub(/\[\[:digit:\]\]/, "\\d", re)
+          re = rep(rep(re, "[[:space:]]", "\\s"), "[[:digit:]]", "\\d")
           printf "%s", line("  pm.expect(pm.response.text()).to." (neg ? "not." : "") "match(new RegExp(pm.variables.replaceIn(\"" js(re) "\")));")
         }
         printf "%s", line("});")
