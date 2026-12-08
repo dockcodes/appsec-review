@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 - 2026-12-08
+
+- The `security-check` skill description is now a quoted YAML string. Strict YAML parsers rejected the old unquoted value (it contains ": "), which kept the plugin out of claude.ai organization marketplaces. No behaviour change.
+
 ## 1.0.0 - 2026-11-28
 
 First public release.
